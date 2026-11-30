@@ -280,6 +280,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .cutui .cu-h { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); letter-spacing: .04em; }
 .cutui .cu-s { color: var(--fg-2); font-size: 11.5px; margin: 2px 0 8px; }
 .cutui .cu-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cutui .cu-bays { flex-wrap: nowrap; gap: 4px; } .cutui .cu-bays .chip-btn { font-size: 11.5px; padding: 3px 7px; white-space: nowrap; }
 .cutui .cu-d { line-height: 1.45; margin: 2px 0 8px; }
 .cutui .cu-n { color: var(--fg-2); font-size: 11.5px; line-height: 1.4; margin-top: 4px; }
 .cutui .cu-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 11px; color: var(--fg-2); margin: 4px 0 6px; }
@@ -1547,7 +1548,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  for (const hh of ray.intersectObjects((MODE === 'cut' ? cutScene : scene).children, true)) {
+  for (const hh of ray.intersectObjects((MODE === 'cut' ? cutCur().root : scene).children, true)) {
     let o = hh.object, vis = true;
     for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
     if (!vis || o === hlBox) continue;
@@ -1571,7 +1572,7 @@ function doHover() {
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hits = ray.intersectObjects((MODE === 'cut' ? cutScene : scene).children, true);
+  const hits = ray.intersectObjects((MODE === 'cut' ? cutCur().root : scene).children, true);
   let name = null;
   for (const h of hits) {
     let o = h.object, vis = true;
@@ -1587,7 +1588,7 @@ function doHover() {
   else tip.hidden = true;
 }
 
-/* ---------------- GIS bay cutaway (line bay L1, one phase shown) ---------------- */
+/* ---------------- GIS bay cutaway (line bay, transformer bay, bus coupler; one phase shown) ---------------- */
 renderer.localClippingEnabled = true;
 const cutScene = new THREE.Scene();
 cutScene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 0.85));
@@ -1598,7 +1599,8 @@ const CY = new THREE.Vector3(0, 1, 0);
 const CUT_ZONES = {
   A: ['Busbar A', 0x8fb8de], B: ['Busbar B', 0xa9c7e8], DSA: ['Bus A disconnector / earthing switch', 0xb7d98f], DSB: ['Bus B disconnector / earthing switch', 0xcfe3a8],
   COL: ['Bay connection and CT1', 0xe7c98c], CB: ['Circuit breaker', 0xf0a07a], CT: ['CT2 and maintenance earthing switch', 0xd9a7d6],
-  LDS: ['Line disconnector and fast earthing switch', 0x96d1c7], VT: ['Voltage transformer', 0xc5b4e6], EXIT: ['Line exit to GIB', 0xe6d58a]
+  LDS: ['Line disconnector and fast earthing switch', 0x96d1c7], VT: ['Voltage transformer', 0xc5b4e6], EXIT: ['Line exit to GIB', 0xe6d58a],
+  TDS: ['Transformer disconnector and earthing switch', 0x96d1c7], TEXIT: ['GIB to transformer T1', 0xe6d58a], COL2: ['Riser to bus B', 0xe7b98c]
 };
 const CUT_SHELL = 0xbcc3c9;
 const cutShellMats = {};
@@ -1614,11 +1616,13 @@ const cutWhite = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.
 const cutGlow = new THREE.MeshBasicMaterial({ color: 0xff9a4a });
 const CUT_PICK = [];
 function cutTag(o, part, name) { o.userData.part = part; o.userData.name = name; CUT_PICK.push(o); return o; }
+let CUT_ROOT = cutScene;
+function cutAdd(o) { CUT_ROOT.add(o); return o; }
 function cutRod(p0, p1, r, m, part, name) {
   const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), d = b.clone().sub(a), L = d.length();
   const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 20), m);
   g.position.copy(a).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(CY, d.normalize());
-  cutScene.add(g); if (part) cutTag(g, part, name); return g;
+  cutAdd(g); if (part) cutTag(g, part, name); return g;
 }
 function cutShell(p0, p1, r, zone) {
   const g = cutRod(p0, p1, r, cutShellMats[zone], zone, CUT_ZONES[zone][0]);
@@ -1628,100 +1632,185 @@ function cutShell(p0, p1, r, zone) {
 function cutDisc(p, dir, r, kind) {
   const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, kind === 'b' ? 0.07 : 0.12, 40), kind === 'b' ? cutBarrier : cutFlange);
   g.position.set(...p); g.quaternion.setFromUnitVectors(CY, new THREE.Vector3(...dir).normalize());
-  cutScene.add(g);
+  cutAdd(g);
   if (kind === 'b') { cutTag(g, 'barrier', 'Gas-tight barrier insulator'); const f = cutDisc(p, dir, r + 0.06, 'f'); f.scale.set(1, 1.4, 1); }
   return g;
 }
-/* Moving contact: grows from pivot p toward dir, length animates between open and closed */
-const CUT_SW = {};
+function cutRing(p, r, t, axis, part, name) {
+  const o = new THREE.Mesh(new THREE.TorusGeometry(r, t, 12, 32), cutDark); o.position.set(...p);
+  if (axis === 'y') o.rotation.x = Math.PI / 2; else o.rotation.y = Math.PI / 2;
+  cutAdd(o); cutTag(o, part, name); return o;
+}
+let CUT_SW = {};
 function cutMover(key, p, dir, closedLen, openLen, r, m, part, name) {
   const piv = new THREE.Group(); piv.position.set(...p); piv.quaternion.setFromUnitVectors(CY, new THREE.Vector3(...dir).normalize());
   const geo = new THREE.CylinderGeometry(r, r, 1, 16); geo.translate(0, 0.5, 0);
-  const mesh = new THREE.Mesh(geo, m); piv.add(mesh); cutScene.add(piv); cutTag(mesh, part, name);
+  const mesh = new THREE.Mesh(geo, m); piv.add(mesh); cutAdd(piv); cutTag(mesh, part, name);
   const tip = new THREE.Mesh(new THREE.SphereGeometry(r * 1.25, 14, 10), m); piv.add(tip);
   CUT_SW[key] = { mesh, tip, closedLen, openLen, cur: 0, target: 0 };
 }
-/* --- Busbars (three conductors each, seen end-on) --- */
-[['A', 0], ['B', 1.4]].forEach(([z, x]) => {
-  cutShell([x, 4.2, -1.2], [x, 4.2, 1.2], 0.46, z);
+function cutDens(x, y, zone) {
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20), cutWhite); g.position.set(x, y, -0.1); g.rotation.x = Math.PI / 2; cutAdd(g);
+  cutTag(g, 'DENS', 'Gas density monitor (' + CUT_ZONES[zone][0] + ')');
+}
+function cutLeg(x, h) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.5), cutFlange); s.position.set(x, h / 2, -0.3); cutAdd(s); }
+function cutFloor(cx, w) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, 4), new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.95 })); f.position.set(cx, -0.05, -0.5); cutAdd(f); }
+/* --- reusable blocks --- */
+function cutBus(zone, x, pathCond) {
+  cutShell([x, 4.2, -1.2], [x, 4.2, 1.2], 0.46, zone);
   cutDisc([x, 4.2, -1.2], [0, 0, 1], 0.46, 'f');
-  [[0, -0.2], [0.18, 0.1], [-0.18, 0.1]].forEach(([dx, dy], k) => cutRod([x + dx, 4.2 + dy, -1.2], [x + dx, 4.2 + dy, 0], 0.07, k === 0 ? cutCuPath : cutCu, z, CUT_ZONES[z][0] + ' conductor'));
+  [[0, -0.2], [0.18, 0.1], [-0.18, 0.1]].forEach(([dx, dy], k) => cutRod([x + dx, 4.2 + dy, -1.2], [x + dx, 4.2 + dy, 0], 0.07, k === 0 && pathCond ? cutCuPath : cutCu, zone, CUT_ZONES[zone][0] + ' conductor'));
   cutDisc([x, 3.75, 0], [0, 1, 0], 0.33, 'b');
-});
-/* --- Bus disconnector / earthing switch modules --- */
-[['DSA', 0, 'dsA', 'esA'], ['DSB', 1.4, 'dsB', 'esB']].forEach(([zone, x, ds, es]) => {
+  cutDens(x, 4.68, zone); cutLeg(x, 3.75);
+}
+function cutBusDS(zone, x, ds, es, onPath, esSide) {
   cutShell([x, 2.95, 0], [x, 3.75, 0], 0.32, zone);
-  const m = zone === 'DSA' ? cutCuPath : cutCu;
+  const m = onPath ? cutCuPath : cutCu, sd = esSide || -1;
   cutRod([x, 4.0, 0], [x, 3.5, 0], 0.07, m, zone, 'Fixed contact');
   cutMover(ds, [x, 3.08, 0], [0, 1, 0], 0.42, 0.06, 0.055, m, zone, 'Disconnector moving contact');
   cutRod([x, 3.1, 0], [x, 2.6, 0], 0.07, m, zone, 'Bay-side conductor');
-  cutMover(es, [x + 0.04, 3.2, 0], [-1, 0, 0], 0.32, 0.04, 0.035, cutDark, zone, 'Earthing switch blade');
-  cutRod([x - 0.32, 3.2, 0], [x - 0.48, 3.2, 0], 0.06, cutDark, zone, 'Earthing switch drive');
+  cutMover(es, [x - 0.04 * sd, 3.2, 0], [sd, 0, 0], 0.32, 0.04, 0.035, cutDark, zone, 'Earthing switch blade');
+  cutRod([x + 0.32 * sd, 3.2, 0], [x + 0.48 * sd, 3.2, 0], 0.06, cutDark, zone, 'Earthing switch drive');
   cutDisc([x, 2.95, 0], [0, 1, 0], 0.33, 'b');
+  cutDens(x + 0.38 * sd, 3.45, zone);
+}
+function cutBreaker(dx) {   /* horizontal breaker, conductor enters at x=2.9+dx from above, leaves at 6.1+dx */
+  const X = v => v + dx;
+  cutShell([X(2.5), 1.2, 0], [X(6.1), 1.2, 0], 0.56, 'CB');
+  cutDisc([X(2.5), 1.2, 0], [1, 0, 0], 0.56, 'f');
+  cutRod([X(2.9), 1.2, 0], [X(3.7), 1.2, 0], 0.09, cutCuPath, 'CB', 'Fixed contact side');
+  cutRod([X(3.6), 1.2, 0], [X(4.45), 1.2, 0], 0.17, cutPTFE, 'CB', 'Interrupter nozzle (PTFE)');
+  cutMover('cb', [X(4.95), 1.2, 0], [-1, 0, 0], 1.27, 0.6, 0.08, cutCuPath, 'CB', 'Moving contact and puffer');
+  cutRod([X(4.95), 1.2, 0], [X(6.1), 1.2, 0], 0.09, cutCuPath, 'CB', 'Moving contact side');
+  cutRod([X(4.95), 1.12, 0], [X(4.95), 0.62, 0], 0.05, cutPTFE, 'CB', 'Insulating operating rod');
+  const mb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.8), cutMech); mb.position.set(X(4.3), 0.3, 0); cutAdd(mb); cutTag(mb, 'MECH', 'Spring operating mechanism');
+  cutDisc([X(6.1), 1.2, 0], [1, 0, 0], 0.5, 'b');
+  cutDens(X(3.4), 1.8, 'CB'); cutLeg(X(2.7), 0.64); cutLeg(X(5.8), 0.64);
+}
+function cutDrop(x, zone) {   /* collector drop with CT1 into the breaker */
+  cutShell([x, 1.72, 0], [x, 2.6, 0], 0.3, zone);
+  cutRod([x, 2.6, 0], [x, 1.2, 0], 0.07, cutCuPath, zone, 'Bay conductor');
+  [2.05, 2.25].forEach(y => cutRing([x, y, 0], 0.19, 0.06, 'y', 'CT1', 'Current transformer cores CT1'));
+  cutDisc([x, 1.75, 0], [0, 1, 0], 0.31, 'b');
+}
+function cutCTES(x0, x1, xEs) {   /* CT2 and maintenance earthing switch, horizontal at y=1.2 */
+  cutShell([x0, 1.2, 0], [x1, 1.2, 0], 0.42, 'CT');
+  [x0 + 0.35, x0 + 0.6].forEach(x => cutRing([x, 1.2, 0], 0.26, 0.07, 'x', 'CT2', 'Current transformer cores CT2'));
+  cutMover('esM', [xEs, 1.16, 0], [0, -1, 0], 0.38, 0.04, 0.035, cutDark, 'CT', 'Maintenance earthing switch blade');
+  cutRod([xEs, 0.78, 0], [xEs, 0.6, 0], 0.06, cutDark, 'CT', 'Earthing switch drive');
+  cutDens(x0 + 0.3, 1.66, 'CT');
+}
+function cutUpDS(zone, esKey, esName) {   /* vertical disconnector at x=7.5 with an earthing switch */
+  cutShell([7.5, 0.78, 0], [7.5, 2.72, 0], 0.32, zone);
+  cutRod([7.5, 1.2, 0], [7.5, 1.62, 0], 0.07, cutCuPath, zone, 'Fixed contact');
+  cutMover('dsL', [7.5, 2.15, 0], [0, -1, 0], 0.55, 0.06, 0.055, cutCuPath, zone, 'Disconnector moving contact');
+  cutRod([7.5, 2.15, 0], [7.5, 3.0, 0], 0.07, cutCuPath, zone, 'Outgoing conductor');
+  cutMover(esKey, [7.54, 2.42, 0], [1, 0, 0], 0.28, 0.04, 0.035, cutDark, zone, esName);
+  cutRod([7.82, 2.42, 0], [8.0, 2.42, 0], 0.06, cutDark, zone, 'Earthing switch drive');
+  cutDisc([7.5, 2.72, 0], [0, 1, 0], 0.33, 'b');
+  cutDisc([7.2, 1.2, 0], [1, 0, 0], 0.42, 'b');
+  cutDens(7.86, 1.4, zone); cutLeg(7.5, 0.78);
+}
+function cutLabels(list) {
+  return list.map(([t, p]) => { const el = document.createElement('div'); el.className = 'lbl'; el.textContent = t; el.hidden = true; document.getElementById('labels').appendChild(el); return { el, v: new THREE.Vector3(...p) }; });
+}
+function cutPathOf(pts) {
+  const P = pts.map(p => new THREE.Vector3(...p)), seg = []; let len = 0;
+  for (let i = 1; i < P.length; i++) { const L = P[i].distanceTo(P[i - 1]); seg.push([len, L, P[i - 1], P[i]]); len += L; }
+  return { seg, len };
+}
+const CUT_BAYS = {};
+function cutBay(key, build) {
+  CUT_ROOT = new THREE.Group(); CUT_SW = {}; cutScene.add(CUT_ROOT);
+  const def = build();
+  CUT_BAYS[key] = Object.assign(def, { root: CUT_ROOT, sw: CUT_SW });
+  CUT_ROOT.visible = false;
+}
+/* ===== Line bay L1 ===== */
+cutBay('line', () => {
+  cutBus('A', 0, true); cutBus('B', 1.4, false);
+  cutBusDS('DSA', 0, 'dsA', 'esA', true); cutBusDS('DSB', 1.4, 'dsB', 'esB', false);
+  cutShell([-0.32, 2.6, 0], [3.22, 2.6, 0], 0.3, 'COL');
+  cutRod([0, 2.6, 0], [2.9, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
+  cutDens(1.9, 2.93, 'COL');
+  cutDrop(2.9, 'COL'); cutBreaker(0);
+  cutCTES(6.1, 7.82, 7.0); cutRod([6.1, 1.2, 0], [7.5, 1.2, 0], 0.07, cutCuPath, 'CT', 'Bay conductor');
+  cutUpDS('LDS', 'esF', 'Fast earthing switch blade');
+  cutShell([7.2, 3.0, 0], [9.32, 3.0, 0], 0.3, 'EXIT'); cutShell([9.0, 3.0, 0], [9.0, 5.1, 0], 0.3, 'EXIT');
+  cutRod([7.5, 3.0, 0], [9.0, 3.0, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor'); cutRod([9.0, 3.0, 0], [9.0, 5.1, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor to GIB');
+  cutDisc([9.0, 5.1, 0], [0, 1, 0], 0.31, 'f'); cutDens(8.65, 3.33, 'EXIT'); cutLeg(9.0, 2.7);
+  cutDisc([8.25, 3.33, 0], [0, 1, 0], 0.35, 'b'); cutShell([8.25, 3.33, 0], [8.25, 4.75, 0], 0.42, 'VT'); cutDisc([8.25, 4.75, 0], [0, 1, 0], 0.42, 'f');
+  cutRod([8.25, 3.0, 0], [8.25, 3.85, 0], 0.05, cutCu, 'VT', 'VT primary lead');
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 24), cutCu); c.position.set(8.25, 4.1, 0); cutAdd(c); cutTag(c, 'VT', 'VT winding');
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.2), cutDark); k.position.set(8.25, 4.1, -0.2); cutAdd(k); cutTag(k, 'VT', 'VT core'); }
+  cutDens(8.25, 4.95, 'VT'); cutFloor(4.3, 13);
+  return {
+    title: 'LINE BAY L1', zones: ['A', 'B', 'DSA', 'DSB', 'COL', 'CB', 'CT', 'LDS', 'VT', 'EXIT'], cam: [[3.6, 4.4, 14.5], [2.6, 2.3, 0]],
+    path: cutPathOf([[0, 4.0, 0], [0, 2.6, 0], [2.9, 2.6, 0], [2.9, 1.2, 0], [7.5, 1.2, 0], [7.5, 3.0, 0], [9.0, 3.0, 0], [9.0, 5.1, 0]]),
+    live: ['cb', 'dsA', 'dsL'],
+    states: {
+      service: { sw: { dsA: 1, cb: 1, dsL: 1 }, d: 'Bay on bus A: bus A disconnector, breaker and line disconnector closed. All earthing switches open.' },
+      isolated: { sw: {}, d: 'Breaker opened first, then both disconnectors. The bay is dead but not yet safe to work on.' },
+      earthed: { sw: { esM: 1, esF: 1 }, d: 'Maintenance and fast earthing switches closed on both sides of the breaker. The bay can now be released for work.' }
+    },
+    labels: cutLabels([['Busbar A', [0, 4.75, -0.6]], ['Busbar B', [1.4, 4.75, -0.6]], ['Bus disconnectors / earthing switches', [0.7, 2.05, 0]], ['CT1', [3.35, 2.15, 0]], ['Circuit breaker', [4.3, 1.95, 0]],
+      ['Operating mechanism', [4.3, -0.15, 0.5]], ['CT2 · maintenance ES', [6.6, 0.55, 0.3]], ['Line disconnector · fast ES', [8.35, 1.95, 0]], ['Voltage transformer', [8.25, 5.05, 0]], ['To GIB and bushing', [9.0, 5.55, 0]]])
+  };
 });
-/* --- Collector, vertical drop and CT1 --- */
-cutShell([-0.32, 2.6, 0], [3.22, 2.6, 0], 0.3, 'COL');
-cutShell([2.9, 1.72, 0], [2.9, 2.6, 0], 0.3, 'COL');
-cutRod([1.4, 2.6, 0], [2.9, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
-cutRod([0, 2.6, 0], [1.4, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
-cutRod([2.9, 2.6, 0], [2.9, 1.2, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
-[2.05, 2.25].forEach(y => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 12, 32), cutDark); t.position.set(2.9, y, 0); t.rotation.x = Math.PI / 2; cutScene.add(t); cutTag(t, 'CT1', 'Current transformer cores CT1'); });
-cutDisc([2.9, 1.75, 0], [0, 1, 0], 0.31, 'b');
-/* --- Circuit breaker (horizontal) --- */
-cutShell([2.5, 1.2, 0], [6.1, 1.2, 0], 0.56, 'CB');
-cutDisc([2.5, 1.2, 0], [1, 0, 0], 0.56, 'f');
-cutRod([2.9, 1.2, 0], [3.7, 1.2, 0], 0.09, cutCuPath, 'CB', 'Fixed contact side');
-cutRod([3.6, 1.2, 0], [4.45, 1.2, 0], 0.17, cutPTFE, 'CB', 'Interrupter nozzle (PTFE)');
-cutMover('cb', [4.95, 1.2, 0], [-1, 0, 0], 1.27, 0.6, 0.08, cutCuPath, 'CB', 'Moving contact and puffer');
-cutRod([4.95, 1.2, 0], [6.1, 1.2, 0], 0.09, cutCuPath, 'CB', 'Moving contact side');
-cutRod([4.95, 1.12, 0], [4.95, 0.62, 0], 0.05, cutPTFE, 'CB', 'Insulating operating rod');
-{ const mb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.8), cutMech); mb.position.set(4.3, 0.3, 0); cutScene.add(mb); cutTag(mb, 'MECH', 'Spring operating mechanism'); }
-cutDisc([6.1, 1.2, 0], [1, 0, 0], 0.5, 'b');
-/* --- CT2 and maintenance earthing switch --- */
-cutShell([6.1, 1.2, 0], [7.82, 1.2, 0], 0.42, 'CT');
-cutRod([6.1, 1.2, 0], [7.5, 1.2, 0], 0.07, cutCuPath, 'CT', 'Bay conductor');
-[6.45, 6.7].forEach(x => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 12, 32), cutDark); t.position.set(x, 1.2, 0); t.rotation.y = Math.PI / 2; cutScene.add(t); cutTag(t, 'CT2', 'Current transformer cores CT2'); });
-cutMover('esM', [7.0, 1.16, 0], [0, -1, 0], 0.38, 0.04, 0.035, cutDark, 'CT', 'Maintenance earthing switch blade');
-cutRod([7.0, 0.78, 0], [7.0, 0.6, 0], 0.06, cutDark, 'CT', 'Earthing switch drive');
-cutDisc([7.2, 1.2, 0], [1, 0, 0], 0.42, 'b');
-/* --- Line disconnector and fast earthing switch (vertical) --- */
-cutShell([7.5, 0.78, 0], [7.5, 2.72, 0], 0.32, 'LDS');
-cutRod([7.5, 1.2, 0], [7.5, 1.62, 0], 0.07, cutCuPath, 'LDS', 'Fixed contact');
-cutMover('dsL', [7.5, 2.15, 0], [0, -1, 0], 0.55, 0.06, 0.055, cutCuPath, 'LDS', 'Line disconnector moving contact');
-cutRod([7.5, 2.15, 0], [7.5, 3.0, 0], 0.07, cutCuPath, 'LDS', 'Line-side conductor');
-cutMover('esF', [7.54, 2.42, 0], [1, 0, 0], 0.28, 0.04, 0.035, cutDark, 'LDS', 'Fast earthing switch blade');
-cutRod([7.82, 2.42, 0], [8.0, 2.42, 0], 0.06, cutDark, 'LDS', 'Fast earthing switch drive');
-cutDisc([7.5, 2.72, 0], [0, 1, 0], 0.33, 'b');
-/* --- Line exit with VT --- */
-cutShell([7.2, 3.0, 0], [9.32, 3.0, 0], 0.3, 'EXIT');
-cutShell([9.0, 3.0, 0], [9.0, 5.1, 0], 0.3, 'EXIT');
-cutRod([7.5, 3.0, 0], [9.0, 3.0, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor');
-cutRod([9.0, 3.0, 0], [9.0, 5.1, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor to GIB');
-cutDisc([9.0, 5.1, 0], [0, 1, 0], 0.31, 'f');
-cutDisc([8.25, 3.33, 0], [0, 1, 0], 0.35, 'b');
-cutShell([8.25, 3.33, 0], [8.25, 4.75, 0], 0.42, 'VT');
-cutDisc([8.25, 4.75, 0], [0, 1, 0], 0.42, 'f');
-cutRod([8.25, 3.0, 0], [8.25, 3.85, 0], 0.05, cutCu, 'VT', 'VT primary lead');
-{ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 24), cutCu); c.position.set(8.25, 4.1, 0); cutScene.add(c); cutTag(c, 'VT', 'VT winding');
-  const k = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.2), cutDark); k.position.set(8.25, 4.1, -0.2); cutScene.add(k); cutTag(k, 'VT', 'VT core'); }
-/* --- Density monitors on top of each compartment --- */
-[[0, 4.68, 'A'], [1.4, 4.68, 'B'], [-0.38, 3.45, 'DSA'], [1.02, 3.45, 'DSB'], [1.9, 2.93, 'COL'], [3.4, 1.8, 'CB'], [6.4, 1.66, 'CT'], [7.86, 1.4, 'LDS'], [8.65, 3.33, 'EXIT'], [8.25, 4.95, 'VT']].forEach(([x, y, z]) => {
-  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20), cutWhite); g.position.set(x, y, -0.1); g.rotation.x = Math.PI / 2; cutScene.add(g); cutTag(g, 'DENS', 'Gas density monitor (' + CUT_ZONES[z][0] + ')');
+/* ===== Transformer bay T1 ===== */
+cutBay('tx', () => {
+  cutBus('A', 0, true); cutBus('B', 1.4, false);
+  cutBusDS('DSA', 0, 'dsA', 'esA', true); cutBusDS('DSB', 1.4, 'dsB', 'esB', false);
+  cutShell([-0.32, 2.6, 0], [3.22, 2.6, 0], 0.3, 'COL');
+  cutRod([0, 2.6, 0], [2.9, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
+  cutDens(1.9, 2.93, 'COL');
+  cutDrop(2.9, 'COL'); cutBreaker(0);
+  cutCTES(6.1, 7.82, 7.0); cutRod([6.1, 1.2, 0], [7.5, 1.2, 0], 0.07, cutCuPath, 'CT', 'Bay conductor');
+  cutUpDS('TDS', 'esF', 'Transformer-side earthing switch blade');
+  cutShell([7.2, 3.0, 0], [11.4, 3.0, 0], 0.34, 'TEXIT');
+  cutRod([7.5, 3.0, 0], [11.4, 3.0, 0], 0.07, cutCuPath, 'TEXIT', 'Conductor to transformer T1');
+  cutDisc([9.0, 3.0, 0], [1, 0, 0], 0.34, 'f'); cutDisc([11.4, 3.0, 0], [1, 0, 0], 0.4, 'f');
+  [9.6, 10.6].forEach(x => { const s = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 24), cutPTFE); s.position.set(x, 3.0, 0); s.rotation.z = Math.PI / 2; cutAdd(s); cutTag(s, 'TEXIT', 'Post insulator supporting the GIB conductor'); });
+  cutDens(8.6, 3.4, 'TEXIT'); cutLeg(9.0, 2.66); cutLeg(10.9, 2.66); cutFloor(5.2, 15);
+  return {
+    title: 'TRANSFORMER BAY T1', zones: ['A', 'B', 'DSA', 'DSB', 'COL', 'CB', 'CT', 'TDS', 'TEXIT'], cam: [[3.7, 4.8, 18.2], [2.5, 2.4, 0]],
+    path: cutPathOf([[0, 4.0, 0], [0, 2.6, 0], [2.9, 2.6, 0], [2.9, 1.2, 0], [7.5, 1.2, 0], [7.5, 3.0, 0], [11.4, 3.0, 0]]),
+    live: ['cb', 'dsA', 'dsL'],
+    states: {
+      service: { sw: { dsA: 1, cb: 1, dsL: 1 }, d: 'T1 fed from bus A: bus A disconnector, breaker and transformer disconnector closed. The 13.8kV incomer must also be open before the bay is isolated.' },
+      isolated: { sw: {}, d: 'Open the 13.8kV incomer first, then the 115kV breaker, then both disconnectors. T1 is now dead on both sides.' },
+      earthed: { sw: { esM: 1, esF: 1 }, d: 'Earthing switches closed on both sides of the breaker and on the transformer side, so the GIB and T1 HV terminals are earthed for work.' }
+    },
+    labels: cutLabels([['Busbar A', [0, 4.75, -0.6]], ['Busbar B', [1.4, 4.75, -0.6]], ['Bus disconnectors / earthing switches', [0.7, 2.05, 0]], ['CT1', [3.35, 2.15, 0]], ['Circuit breaker', [4.3, 1.95, 0]],
+      ['Operating mechanism', [4.3, -0.15, 0.5]], ['CT2 · maintenance ES', [6.6, 0.55, 0.3]], ['Transformer disconnector · ES', [8.6, 1.95, 0]], ['GIB to transformer T1', [10.2, 3.75, 0]]])
+  };
 });
-/* --- Floor and supports --- */
-{ const f = new THREE.Mesh(new THREE.BoxGeometry(13, 0.1, 4), new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.95 })); f.position.set(4.3, -0.05, -0.5); cutScene.add(f);
-  [[0, 3.75], [1.4, 3.75], [2.7, 0.64], [5.8, 0.64], [7.5, 0.78], [9.0, 2.7]].forEach(([x, h]) => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.5), cutFlange); s.position.set(x, h / 2, -0.3); cutScene.add(s); }); }
-/* --- Current flow markers --- */
-const CUT_PATH = [[0, 4.0, 0], [0, 2.6, 0], [2.9, 2.6, 0], [2.9, 1.2, 0], [7.5, 1.2, 0], [7.5, 3.0, 0], [9.0, 3.0, 0], [9.0, 5.1, 0]].map(p => new THREE.Vector3(...p));
-const CUT_SEG = []; let cutPathLen = 0;
-for (let i = 1; i < CUT_PATH.length; i++) { const L = CUT_PATH[i].distanceTo(CUT_PATH[i - 1]); CUT_SEG.push([cutPathLen, L, CUT_PATH[i - 1], CUT_PATH[i]]); cutPathLen += L; }
-const CUT_DOTS = [];
-for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), cutGlow); d.visible = false; cutScene.add(d); CUT_DOTS.push(d); }
-/* --- Labels --- */
-const CUT_LBL = [['Busbar A', [0, 4.75, -0.6]], ['Busbar B', [1.4, 4.75, -0.6]], ['Bus disconnectors / earthing switches', [0.7, 2.05, 0]], ['CT1', [3.35, 2.15, 0]], ['Circuit breaker', [4.3, 1.95, 0]],
-  ['Operating mechanism', [4.3, -0.15, 0.5]], ['CT2 · maintenance ES', [6.6, 0.55, 0.3]], ['Line disconnector · fast ES', [8.35, 1.95, 0]], ['Voltage transformer', [8.25, 5.05, 0]], ['To GIB and bushing', [9.0, 5.55, 0]]]
-  .map(([t, p]) => { const el = document.createElement('div'); el.className = 'lbl'; el.textContent = t; el.hidden = true; document.getElementById('labels').appendChild(el); return { el, v: new THREE.Vector3(...p) }; });
-/* --- Part cards --- */
+/* ===== Bus coupler ===== */
+cutBay('bc', () => {
+  cutBus('A', 0, true); cutBus('B', 6.4, true);
+  cutBusDS('DSA', 0, 'dsA', 'esA', true); cutBusDS('DSB', 6.4, 'dsB', 'esB', true, 1);
+  cutShell([-0.32, 2.6, 0], [1.52, 2.6, 0], 0.3, 'COL');
+  cutRod([0, 2.6, 0], [1.2, 2.6, 0], 0.07, cutCuPath, 'COL', 'Coupler conductor');
+  cutDens(0.7, 2.93, 'COL');
+  cutDrop(1.2, 'COL'); cutBreaker(-1.7);
+  cutCTES(4.4, 6.72, 5.5); cutRod([4.4, 1.2, 0], [6.4, 1.2, 0], 0.07, cutCuPath, 'CT', 'Coupler conductor');
+  cutShell([6.4, 1.62, 0], [6.4, 2.6, 0], 0.32, 'COL2'); cutShell([6.08, 2.6, 0], [6.72, 2.6, 0], 0.3, 'COL2');
+  cutRod([6.4, 1.2, 0], [6.4, 2.6, 0], 0.07, cutCuPath, 'COL2', 'Riser to bus B');
+  cutDisc([6.4, 1.62, 0], [0, 1, 0], 0.33, 'b'); cutDisc([6.72, 1.2, 0], [1, 0, 0], 0.42, 'f'); cutDens(6.85, 2.1, 'COL2'); cutLeg(6.4, 3.75);
+  cutFloor(3.2, 11);
+  return {
+    title: 'BUS COUPLER', zones: ['A', 'B', 'DSA', 'DSB', 'COL', 'CB', 'CT', 'COL2'], cam: [[2.6, 4.4, 13.5], [1.7, 2.4, 0]],
+    path: cutPathOf([[0, 4.0, 0], [0, 2.6, 0], [1.2, 2.6, 0], [1.2, 1.2, 0], [6.4, 1.2, 0], [6.4, 4.0, 0]]),
+    live: ['cb', 'dsA', 'dsB'],
+    states: {
+      service: { sw: { dsA: 1, dsB: 1, cb: 1 }, d: 'Coupler closed: bus A and bus B are joined, so feeders can be transferred from one bus to the other without interruption.' },
+      isolated: { sw: {}, d: 'Coupler breaker opened, then both bus disconnectors. The two busbars now run separately.' },
+      earthed: { sw: { esA: 1, esB: 1, esM: 1 }, d: 'Both three-position switches in the earth position and the maintenance earthing switch closed: the coupler is earthed on both sides of the breaker.' }
+    },
+    labels: cutLabels([['Busbar A', [0, 4.75, -0.6]], ['Busbar B', [6.4, 4.75, -0.6]], ['Bus A disconnector / ES', [0, 2.05, 0.4]], ['CT1', [1.65, 2.15, 0]], ['Coupler breaker', [2.6, 1.95, 0]],
+      ['Operating mechanism', [2.6, -0.15, 0.5]], ['CT2 · maintenance ES', [4.9, 0.55, 0.3]], ['Bus B disconnector / ES', [6.4, 2.05, 0.4]]])
+  };
+});
 const CUT_INFO = {
   A: ['Busbar A compartment', 'Three-phase busbar, all three conductors in one earthed aluminium enclosure, held on cast epoxy support insulators. Every bay connects to it through its own disconnector.', [['Rated current', 'Busbar 2500 A', 't', 'Standard values 1250 to 4000 A'], ['Short-circuit rating', '40 kA, 104 kA peak', 't', 'Standard values: 31.5, 40, 50 or 63 kA']]],
   B: ['Busbar B compartment', 'The second busbar of the double busbar. The bus coupler joins A and B; a bay can be moved from one bus to the other without interruption.', [['Rated current', 'Busbar 2500 A', 't', 'Standard values 1250 to 4000 A']]],
@@ -1739,67 +1828,104 @@ const CUT_INFO = {
   barrier: ['Gas-tight barrier insulator', 'A cast epoxy cone that holds the conductor and seals one gas compartment from the next, so a fault or a leak stays in one compartment.', [['Function', 'Separates gas compartments', 't', 'IEC 62271-203'], ['Leakage', 'At most 0.5% per year per compartment', 't', 'IEC 62271-203']]],
   DENS: ['Gas density monitor', 'Temperature-compensated gauge and switch on every compartment. Its dial shows green, yellow and red bands.', [['Contacts', 'Low-density alarm, then lockout', 't', 'Common design'], ['Purpose', 'Detects gas loss before insulation is at risk', 't', 'IEC 62271-203']]]
 };
+/* --- Bay-specific card overrides --- */
+const CUT_INFO_BAY = {
+  tx: {
+    CT: ['CT2 and maintenance earthing switch', 'CT2 cores sit on the transformer side of the breaker. They feed the transformer differential protection together with the 13.8kV incomer CTs, plus metering. The maintenance earthing switch earths the bay once both disconnectors are open.', [['Protection cores', 'Class PX or 5P20, matched to the 13.8kV side CTs', 't', 'IEC 61869-2'], ['Metering core', 'Class 0.2S', 't', 'Common practice (IEC 61869-2)'], ['Earthing switch', 'Maintenance type, closes on dead parts only', 't', 'IEC 62271-102']]],
+    CT2: ['Current transformer CT2', 'Transformer-side CT cores. With the 13.8kV side CTs they bound the transformer differential zone (87T); a backup overcurrent core is also fitted.', [['Protection cores', 'Class 5P, PX or TPY to suit the scheme', 't', 'IEC 61869-2'], ['Ratio', '400-800/1 A multi-ratio', 't', 'Common practice (IEC 61869-2)']]],
+    CB: ['Circuit breaker compartment', 'Same SF6 puffer interrupter as the line bays. It switches the 67 MVA transformer and clears HV-side faults; it must also cope with transformer magnetising inrush on closing.', [['Interrupting time', '3 cycles', 't', 'Common for transmission breakers'], ['Rated current', '2000 A (T1 full load about 340 A at 115 kV)', 't', 'Common practice (IEC 62271-100)'], ['Point-on-wave closing', 'Optional, limits inrush', 't', 'Common practice (IEC TR 62271-302)']]]
+  },
+  bc: {
+    COL: ['Bus A connection and CT1', 'Carries current from the bus A disconnector down into the coupler breaker. CT1 cores here feed the bus coupler protection and busbar protection.', [['Rated current', 'Same as busbar, 2500 A', 't', 'Data schedule (IEC 62271-203)'], ['CT', 'Busbar protection cores, class PX', 't', 'IEC 61869-2']]],
+    CB: ['Bus coupler breaker', 'Joins busbar A and busbar B. Closed, it lets the operator transfer feeders from one bus to the other without interruption. Open, the two buses run separately, which halves the fault level on each.', [['Interrupting time', '3 cycles', 't', 'Common for transmission breakers'], ['Rated current', 'Same as busbar, 2500 A', 't', 'Common practice (IEC 62271-100)'], ['Short-circuit breaking', '40 kA', 't', 'Data schedule']]],
+    CT: ['CT2 and maintenance earthing switch', 'CT2 cores overlap with CT1 across the breaker, so the busbar protection zones of bus A and bus B overlap and no fault can sit in a blind spot.', [['Protection cores', 'Class PX', 't', 'IEC 61869-2'], ['Earthing switch', 'Closes only with both disconnectors open', 't', 'Bay interlocking table']]],
+    CT2: ['Current transformer CT2', 'Bus B side cores for the busbar protection of bus B and the coupler overcurrent protection.', [['Protection cores', 'Class 5P, PX or TPY to suit the scheme', 't', 'IEC 61869-2']]],
+    DSB: ['Bus B disconnector and earthing switch', 'Three-position switch on the bus B side of the coupler. With the bus A switch also closed and the breaker closed, the two buses are tied.', [['Operation', 'Closed, open or earthed', 't', 'Common three-position design'], ['Interlock', 'Moves only with the coupler breaker open', 't', 'Bay interlocking table']]]
+  }
+};
+Object.assign(CUT_INFO, {
+  TDS: ['Transformer disconnector and earthing switch', 'Isolates the bay from the GIB and the transformer. Its earthing switch earths the transformer HV terminals once T1 is dead on both sides. It is a maintenance type because the transformer side cannot be re-energised from the line.', [['Operation', 'Motor operated with position indication', 't', 'Common practice'], ['Earthing switch', 'Maintenance type, closes on dead parts only', 't', 'Common practice (IEC 62271-102)'], ['Interlock', 'Earth only with the 13.8kV incomer open and racked out', 't', 'Common practice']]],
+  TEXIT: ['Gas-insulated busbar (GIB) to T1', 'Leaves the GIS hall as an SF6 bus duct on post insulators and runs to the SF6/oil bushing on the transformer, so there is no exposed conductor between the GIS and T1.', [['Enclosure', 'Earthed aluminium, outdoor rated', 't', 'IEC 62271-204'], ['Connection to T1', 'SF6/oil cable box or bushing', 't', 'Common practice (IEC 62271-211)'], ['Expansion joints', 'Bellows at each long run', 't', 'Common practice']]],
+  COL2: ['Riser to bus B', 'Carries current up from the CT2 compartment to the bus B disconnector, closing the coupler loop.', [['Rated current', 'Same as busbar, 2500 A', 't', 'Data schedule (IEC 62271-203)']]]
+});
+let cutBayKey = 'line';
+const cutCur = () => CUT_BAYS[cutBayKey];
 function cutCard(part) {
-  const c = CUT_INFO[part]; if (!c) return;
-  tourEl.innerHTML = '<div class="tk">LINE BAY L1 · CUTAWAY</div><h4>' + esc(c[0]) + '</h4><p>' + esc(c[1]) + '</p>' +
+  const c = (CUT_INFO_BAY[cutBayKey] || {})[part] || CUT_INFO[part]; if (!c) return;
+  tourEl.innerHTML = '<div class="tk">' + cutCur().title + ' · CUTAWAY</div><h4>' + esc(c[0]) + '</h4><p>' + esc(c[1]) + '</p>' +
     (c[2].length ? '<div class="tk" style="color:var(--fg-2)">RATINGS</div><div class="rt">' + c[2].map(r => '<div class="rt-r"><span class="rt-l">' + esc(r[0]) + '</span><span class="rt-v">' + esc(r[1]) + '<small>' + esc(r[3]) + '</small></span><span class="rt-k ' + r[2] + '">' + 'Typical' + '</span></div>').join('') + '</div>' : '') +
     '<div class="row"><span></span><div><button id="cClose">Close</button></div></div>';
   tourEl.hidden = false;
   document.getElementById('cClose').onclick = () => { tourEl.hidden = true; };
 }
 /* --- States, gas zones, current path --- */
-const CUT_STATES = {
-  service: { t: 'In service', sw: { dsA: 1, dsB: 0, esA: 0, esB: 0, cb: 1, esM: 0, dsL: 1, esF: 0 }, d: 'Bay on bus A: bus A disconnector, breaker and line disconnector closed. All earthing switches open.' },
-  isolated: { t: 'Isolated', sw: { dsA: 0, dsB: 0, esA: 0, esB: 0, cb: 0, esM: 0, dsL: 0, esF: 0 }, d: 'Breaker opened first, then both disconnectors. The bay is dead but not yet safe to work on.' },
-  earthed: { t: 'Earthed', sw: { dsA: 0, dsB: 0, esA: 0, esB: 0, cb: 0, esM: 1, dsL: 0, esF: 1 }, d: 'Maintenance and fast earthing switches closed on both sides of the breaker. The bay can now be released for work.' }
+const CUT_STATE_T = { service: 'In service', isolated: 'Isolated', earthed: 'Earthed' };
+const CUT_BAY_T = { line: 'Line bay', tx: 'Transformer bay', bc: 'Bus coupler' };
+const CUT_BAY_S = {
+  line: 'One phase shown; the other two run beside it in the same enclosures.',
+  tx: 'One phase shown. T1 is fed through a gas-insulated busbar, so no overhead conductor is exposed.',
+  bc: 'One phase shown. The coupler ties busbar A to busbar B.'
 };
 let cutState = 'service', cutGas = false, cutFlow = true, cutSave = null;
+const CUT_DOTS = [];
+for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), cutGlow); d.visible = false; cutScene.add(d); CUT_DOTS.push(d); }
 const cutUI = document.createElement('div'); cutUI.className = 'cutui'; cutUI.hidden = true; document.getElementById('scene').appendChild(cutUI);
 function cutRender() {
-  const st = CUT_STATES[cutState];
-  cutUI.innerHTML = '<div class="cu-h">LINE BAY L1 · CUTAWAY</div><div class="cu-s">One phase shown; the other two run beside it in the same enclosures.</div>' +
-    '<div class="cu-row">' + Object.keys(CUT_STATES).map(k => '<button class="chip-btn" data-cs="' + k + '" aria-pressed="' + (k === cutState) + '">' + CUT_STATES[k].t + '</button>').join('') + '</div>' +
+  const B = cutCur(), st = B.states[cutState];
+  cutUI.innerHTML = '<div class="cu-row cu-bays">' + Object.keys(CUT_BAY_T).map(k => '<button class="chip-btn" data-cb="' + k + '" aria-pressed="' + (k === cutBayKey) + '">' + CUT_BAY_T[k] + '</button>').join('') + '</div>' +
+    '<div class="cu-h">' + B.title + ' · CUTAWAY</div><div class="cu-s">' + CUT_BAY_S[cutBayKey] + '</div>' +
+    '<div class="cu-row">' + Object.keys(CUT_STATE_T).map(k => '<button class="chip-btn" data-cs="' + k + '" aria-pressed="' + (k === cutState) + '">' + CUT_STATE_T[k] + '</button>').join('') + '</div>' +
     '<div class="cu-d">' + st.d + '</div>' +
     '<div class="cu-row"><button class="chip-btn" id="cuGas" aria-pressed="' + cutGas + '">Gas compartments</button><button class="chip-btn" id="cuFlow" aria-pressed="' + cutFlow + '">Current path</button></div>' +
-    (cutGas ? '<div class="cu-leg">' + Object.keys(CUT_ZONES).map(k => '<span><i style="background:#' + CUT_ZONES[k][1].toString(16).padStart(6, '0') + '"></i>' + CUT_ZONES[k][0] + '</span>').join('') + '<span><i style="background:#e9b53a"></i>Gas-tight barrier</span></div>' : '') +
+    (cutGas ? '<div class="cu-leg">' + B.zones.map(k => '<span><i style="background:#' + CUT_ZONES[k][1].toString(16).padStart(6, '0') + '"></i>' + CUT_ZONES[k][0] + '</span>').join('') + '<span><i style="background:#e9b53a"></i>Gas-tight barrier</span></div>' : '') +
     '<div class="cu-n">Interlocks: disconnectors move only with the breaker open; earthing switches close only with both disconnectors open. Click any part for its ratings.</div>';
+  cutUI.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => { cutShowBay(b.dataset.cb, true); });
   cutUI.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { cutState = b.dataset.cs; cutApply(); cutRender(); });
   cutUI.querySelector('#cuGas').onclick = () => { cutGas = !cutGas; cutApply(); cutRender(); };
   cutUI.querySelector('#cuFlow').onclick = () => { cutFlow = !cutFlow; cutRender(); };
 }
 function cutApply() {
-  const sw = CUT_STATES[cutState].sw;
-  Object.keys(CUT_SW).forEach(k => { CUT_SW[k].target = sw[k] || 0; });
+  const B = cutCur(), sw = B.states[cutState].sw;
+  Object.keys(B.sw).forEach(k => { B.sw[k].target = sw[k] || 0; });
   Object.keys(CUT_ZONES).forEach(k => cutShellMats[k].color.setHex(cutGas ? CUT_ZONES[k][1] : CUT_SHELL));
+}
+function cutShowBay(key, moveCam) {
+  Object.keys(CUT_BAYS).forEach(k => { CUT_BAYS[k].root.visible = k === key; CUT_BAYS[k].labels.forEach(L => { L.el.hidden = true; }); });
+  cutBayKey = key; tourEl.hidden = true;
+  const B = cutCur();
+  if (moveCam) { camAnim = null; camera.position.set(...B.cam[0]); controls.target.set(...B.cam[1]); controls.update(); }
+  cutApply(); cutRender();
+  Object.values(B.sw).forEach(s => { s.cur = s.target; });
 }
 function cutEnter() {
   cutSave = { p: camera.position.clone(), t: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance };
   controls.minDistance = 3; controls.maxDistance = 40;
   cutScene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene-sky').trim() || '#dfe6ea');
-  camAnim = null; camera.position.set(3.6, 4.4, 14.5); controls.target.set(2.6, 2.3, 0); controls.update();
-  hlBox.visible = false; tourEl.hidden = true; cutUI.hidden = false; cutApply(); cutRender();
-  Object.values(CUT_SW).forEach(s => { s.cur = s.target; });
+  hlBox.visible = false; cutUI.hidden = false;
+  cutShowBay(cutBayKey, true);
 }
 function cutLeave() {
-  cutUI.hidden = true; tourEl.hidden = true; CUT_LBL.forEach(L => { L.el.hidden = true; });
+  cutUI.hidden = true; tourEl.hidden = true; Object.values(CUT_BAYS).forEach(B => B.labels.forEach(L => { L.el.hidden = true; }));
   if (cutSave) { controls.minDistance = cutSave.min; controls.maxDistance = cutSave.max; camera.position.copy(cutSave.p); controls.target.copy(cutSave.t); controls.update(); }
 }
 function cutFrame(now, dt) {
-  Object.values(CUT_SW).forEach(s => {
+  const B = cutCur();
+  Object.values(B.sw).forEach(s => {
     s.cur += Math.sign(s.target - s.cur) * Math.min(Math.abs(s.target - s.cur), dt * 1.4);
     const L = s.openLen + (s.closedLen - s.openLen) * s.cur; s.mesh.scale.y = L; s.tip.position.y = L;
   });
-  const live = cutFlow && cutState === 'service' && CUT_SW.cb.cur > 0.99 && CUT_SW.dsA.cur > 0.99 && CUT_SW.dsL.cur > 0.99;
+  const live = cutFlow && cutState === 'service' && B.live.every(k => B.sw[k].cur > 0.99);
   const pulse = live ? 0.35 + 0.25 * Math.sin(now / 260) : 0;
   cutCuPath.emissive.setRGB(pulse, pulse * 0.45, 0);
+  const P = B.path;
   CUT_DOTS.forEach((d, i) => {
     d.visible = live; if (!live) return;
-    const s = ((now / 1000) * 1.6 + i * cutPathLen / CUT_DOTS.length) % cutPathLen;
-    const seg = CUT_SEG.find(q => s >= q[0] && s < q[0] + q[1]) || CUT_SEG[CUT_SEG.length - 1];
+    const s = ((now / 1000) * 1.6 + i * P.len / CUT_DOTS.length) % P.len;
+    const seg = P.seg.find(q => s >= q[0] && s < q[0] + q[1]) || P.seg[P.seg.length - 1];
     d.position.lerpVectors(seg[2], seg[3], (s - seg[0]) / seg[1]);
   });
   const w = vp.clientWidth, h = vp.clientHeight;
-  CUT_LBL.forEach(L => {
+  B.labels.forEach(L => {
     if (!showLabels) { L.el.hidden = true; return; }
     tmp.copy(L.v).project(camera);
     if (tmp.z > 1) { L.el.hidden = true; return; }
