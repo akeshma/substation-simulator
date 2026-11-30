@@ -1,0 +1,1863 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Akeshma 115kV/13.8kV S/S</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one-screen tool. 3D scene left, stage dossier right, construction timeline along the foot. */
+:root {
+  --bg: #eef0ec;
+  --surface: #ffffff;
+  --surface-2: #f4f5f1;
+  --line: #d6d9d2;
+  --fg: #1d2421;
+  --fg-2: #5a645f;
+  --accent: #0e7a5a;        /* Akeshma green */
+  --accent-soft: #dff0e8;
+  --live: #e8741c;          /* energized */
+  --live-soft: #fbe6d4;
+  --hold: #b4541c;
+  --check: #9a6b00;
+  --check-soft: #f7ecd0;
+  --scene-sky: #dfe6ea;
+  --paper: #fbfbf8; --ink-faint: #b8beb8; --tested: #2667b0;
+  --c-civil: #dedad1; --c-bldg: #f1e9d8; --c-hv: #c3ccd2; --c-mv: #c9d8cf; --c-aux: #d9d2e6; --c-road: #9a968f; --c-trench: #a08a6c; --c-copper: #c8772f;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --surface: #1a201d; --surface-2: #212825; --line: #2f3833;
+    --fg: #e6ebe7; --fg-2: #9aa59f; --accent: #3fbf8f; --accent-soft: #173a2d;
+    --live: #ff9a4a; --live-soft: #3d2614; --hold: #f08a4b; --check: #e0b34a; --check-soft: #3a2f12;
+    --scene-sky: #1b2226; --paper: #161b19; --ink-faint: #3e4943; --tested: #6aa8f0; --c-civil: #34332e; --c-bldg: #3a3429; --c-hv: #4a565e; --c-mv: #3d5246; --c-aux: #453d55; --c-road: #55524d; --c-trench: #6b5a43; --c-copper: #d08442; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a201d; --surface-2: #212825; --line: #2f3833;
+  --fg: #e6ebe7; --fg-2: #9aa59f; --accent: #3fbf8f; --accent-soft: #173a2d;
+  --live: #ff9a4a; --live-soft: #3d2614; --hold: #f08a4b; --check: #e0b34a; --check-soft: #3a2f12;
+  --scene-sky: #1b2226; --paper: #161b19; --ink-faint: #3e4943; --tested: #6aa8f0; --c-civil: #34332e; --c-bldg: #3a3429; --c-hv: #4a565e; --c-mv: #3d5246; --c-aux: #453d55; --c-road: #55524d; --c-trench: #6b5a43; --c-copper: #d08442; color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "scene panel" "time time";
+}
+.topbar {
+  grid-area: top;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.brand { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
+.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+.brand span { color: var(--fg-2); font-size: 12px; }
+.group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.group-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-2); margin-right: 4px; }
+.chip-btn {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px;
+  padding: 5px 9px; font-size: 12.5px; cursor: pointer;
+}
+.chip-btn:hover { border-color: var(--accent); }
+.chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; }
+
+.scene { grid-area: scene; position: relative; min-height: 0; overflow: hidden; background: var(--scene-sky); }
+#viewport { position: absolute; inset: 0; }
+#viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+.lbl {
+  position: absolute; transform: translate(-50%, -100%);
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px;
+}
+.lbl.live { border-color: var(--live); color: var(--live); }
+#tip {
+  position: absolute; pointer-events: none; font-size: 12px; background: var(--fg); color: var(--bg);
+  padding: 4px 8px; border-radius: 4px; transform: translate(12px, 12px); white-space: nowrap;
+}
+.scene-note {
+  position: absolute; left: 12px; bottom: 10px; font-size: 11.5px; color: var(--fg-2);
+  background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 3px 8px; border-radius: 4px;
+}
+.stamp {
+  position: absolute; right: 12px; top: 12px; text-align: right;
+  background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 12px; min-width: 170px;
+}
+.stamp .wk { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+.stamp .st { font-size: 12px; color: var(--fg-2); }
+.stamp.live { border-color: var(--live); }
+.stamp.live .wk { color: var(--live); }
+
+.panel {
+  grid-area: panel; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line);
+  padding: 18px 20px 24px; min-width: 0;
+}
+.eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--accent); letter-spacing: 0.04em; }
+.panel h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.2; margin: 4px 0 8px; text-wrap: balance; }
+.panel p { line-height: 1.55; margin: 0 0 12px; color: var(--fg); }
+.panel h3 {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--fg-2);
+  margin: 18px 0 8px; font-weight: 600;
+}
+.panel ul { margin: 0; padding-left: 18px; line-height: 1.55; }
+.panel li { margin-bottom: 3px; }
+.std { display: grid; gap: 6px; }
+.std-row {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-items: baseline;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2);
+}
+.std-code { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.std-note { font-size: 12.5px; color: var(--fg-2); min-width: 0; }
+.badge { grid-column: 1 / -1; justify-self: start; font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; margin-top: 2px; }
+.badge.ok { background: var(--accent-soft); color: var(--accent); }
+.badge.chk { background: var(--check-soft); color: var(--check); }
+.hold {
+  border: 1px solid var(--hold); border-left-width: 4px; border-radius: 6px; padding: 10px 12px;
+  background: var(--surface-2);
+}
+.hold b { color: var(--hold); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 3px; }
+.seq { list-style: none; padding: 0 !important; display: grid; gap: 4px; }
+.seq li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; color: var(--fg-2); }
+.seq li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); margin-top: 4px; }
+.seq li.done { color: var(--fg); }
+.seq li.done::before { background: var(--live); border-color: var(--live); }
+.foot-note { font-size: 12px; color: var(--fg-2); margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.5; }
+
+.timeline {
+  grid-area: time; background: var(--surface); border-top: 1px solid var(--line);
+  padding-block: 10px 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center;
+}
+.controls { display: flex; gap: 6px; align-items: center; }
+.ctl {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2);
+  cursor: pointer; display: grid; place-items: center;
+}
+.ctl svg { width: 16px; height: 16px; fill: currentColor; }
+.ctl.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.speed { font-family: var(--font-mono); font-size: 12px; width: auto; padding: 0 8px; }
+.track { min-width: 0; display: grid; gap: 6px; }
+#scrub { width: 100%; margin: 0; accent-color: var(--accent); }
+.segs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.seg {
+  position: relative; border: 1px solid var(--line); background: var(--surface-2); border-radius: 4px;
+  padding: 4px 5px 5px; text-align: left; cursor: pointer; overflow: hidden; min-width: 0;
+}
+.seg .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); width: 0; }
+.seg.s12 .fill { background: var(--live-soft); }
+.seg span { position: relative; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg .n { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-2); }
+.seg .t { font-size: 11.5px; font-weight: 500; }
+.seg.cur { border-color: var(--accent); }
+.seg.s12.cur { border-color: var(--live); }
+
+.svgview { position: absolute; inset: 0; background: var(--paper); display: none; }
+.svgview svg { width: 100%; height: 100%; display: block; }
+.scene[data-mode="plan"] #plan2d, .scene[data-mode="sld"] #sld, .scene[data-mode="split"] #sld { display: block; }
+.scene[data-mode="plan"] #viewport, .scene[data-mode="plan"] #labels, .scene[data-mode="sld"] #viewport, .scene[data-mode="sld"] #labels { visibility: hidden; }
+.scene[data-mode="split"] #viewport, .scene[data-mode="split"] #labels { right: 50%; }
+.scene[data-mode="split"] #sld { left: 50%; border-left: 1px solid var(--line); }
+.scene[data-mode="plan"] .scene-note, .scene[data-mode="sld"] .scene-note { display: none; }
+.view-head { position: absolute; left: 14px; top: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); letter-spacing: 0.04em; pointer-events: none; }
+.sld-note { position: absolute; right: 14px; top: 84px; max-width: 300px; font-size: 11px; line-height: 1.4; color: var(--fg-2); background: color-mix(in srgb, var(--paper) 90%, transparent); padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line); }
+.scene[data-mode="split"] .sld-note { display: none; }
+@media (max-width: 760px) { .sld-note { display: none; } }
+.view-head b { color: var(--fg); font-weight: 500; }
+.legend { position: absolute; left: 14px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--fg-2); background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); max-width: calc(100% - 28px); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; border: 1.5px solid var(--fg); }
+.legend i.k-future { border: 1.5px dashed var(--ink-faint); }
+.legend i.k-wip { border-color: var(--accent); background: var(--accent-soft); }
+.legend i.k-done { background: var(--c-civil); }
+.legend i.k-built { border-color: var(--fg); }
+.legend i.k-tested { border-color: var(--tested); }
+.legend i.k-live { border-color: var(--live); background: var(--live-soft); }
+.legend i.k-open { width: 11px; height: 11px; border-radius: 0; background: transparent; }
+.legend i.k-closed { width: 11px; height: 11px; border-radius: 0; background: var(--fg); }
+/* plan */
+.pl { stroke: var(--fg-2); stroke-width: 1.1px; vector-effect: non-scaling-stroke; fill: none; transition: fill .25s, stroke .25s; }
+.pl.future { stroke: var(--ink-faint); stroke-dasharray: 3 3; fill: none !important; }
+.pl.wip { stroke: var(--accent); stroke-width: 2px; }
+.pl.f-civil.done, .pl.f-civil.wip { fill: var(--c-civil); }
+.pl.f-bldg.done { fill: var(--c-bldg); stroke: var(--fg); stroke-width: 2px; }
+.pl.f-bldg.wip { fill: var(--c-bldg); }
+.pl.f-hv.done, .pl.f-hv.wip { fill: var(--c-hv); }
+.pl.f-mv.done, .pl.f-mv.wip { fill: var(--c-mv); }
+.pl.f-aux.done, .pl.f-aux.wip { fill: var(--c-aux); }
+.pl.f-plat.done, .pl.f-plat.wip { fill: color-mix(in srgb, var(--c-civil) 45%, var(--paper)); stroke: none; }
+.pl.k-road { stroke: var(--c-road); stroke-width: 6; vector-effect: none; }
+.pl.k-road.future { stroke-width: 6; stroke: var(--ink-faint); stroke-dasharray: 1.5 1.5; opacity: .4; }
+.pl.k-trench { stroke: var(--c-trench); stroke-width: 1.6; vector-effect: none; }
+.pl.k-trench.future { stroke: var(--ink-faint); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.pl.k-earth { stroke: var(--c-copper); stroke-width: 1px; }
+.pl.k-earth.future { stroke: var(--ink-faint); opacity: .5; }
+.pl.k-fence { stroke: var(--fg); stroke-dasharray: 6 2 1 2; }
+.pl.k-gib { stroke: var(--fg-2); stroke-width: 3.5px; }
+.pl.k-gib.done { stroke: color-mix(in srgb, var(--fg-2) 70%, var(--c-hv)); }
+.pl.k-bus { stroke-width: 3px; }
+.pl.k-line { stroke: var(--fg); }
+.pl.live { stroke: var(--live) !important; }
+.pl.live.f-hv, .pl.live.f-mv { fill: var(--live-soft) !important; }
+.pt { fill: var(--fg-2); font-family: var(--font-body); font-size: 2.3px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.pt.sm { font-size: 1.7px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; }
+.pdim { stroke: var(--fg-2); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
+/* single-line diagram */
+.sx * { stroke: var(--ink-faint); fill: none; stroke-width: 2; stroke-dasharray: 5 4; transition: stroke .25s, fill .25s; }
+.sx.built * { stroke: var(--fg); stroke-dasharray: none; }
+.sx.tested * { stroke: var(--tested); stroke-dasharray: none; }
+.sx.live * { stroke: var(--live); stroke-dasharray: none; }
+.sx .bus { stroke-width: 5; }
+.sx .brk { fill: var(--paper); }
+.sx.closed .brk { fill: var(--fg); }
+.sx.closed.tested .brk { fill: var(--tested); }
+.sx.live.closed .brk { fill: var(--live); }
+.sx .cl { display: none; }
+.sx.closed .cl { display: inline; }
+.sx.closed .op { display: none; }
+.sl-t { fill: var(--fg-2); font-family: var(--font-body); font-size: 12px; }
+.sl-t.b { fill: var(--fg); font-weight: 600; font-size: 12.5px; }
+.sl-t.m { font-family: var(--font-mono); font-size: 11px; }
+
+.tour {
+  position: absolute; right: 12px; bottom: 12px; width: min(380px, calc(100% - 24px));
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px 12px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.14); z-index: 5;
+}
+.tour .tk { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); letter-spacing: .04em; }
+.tour h4 { font-family: var(--font-display); font-size: 17px; margin: 3px 0 6px; }
+.tour p { margin: 0 0 8px; line-height: 1.5; font-size: 13px; }
+.tour .ref { font-size: 12px; color: var(--fg-2); margin-bottom: 10px; }
+.tour .ref code { font-family: var(--font-mono); color: var(--fg); }
+.tour .row { display: flex; gap: 6px; justify-content: space-between; align-items: center; }
+.tour .row div { display: flex; gap: 6px; }
+.tour button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; }
+.tour button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tour .dots { display: flex; gap: 4px; }
+.tour .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.tour .dots i.on { background: var(--accent); }
+
+.tp { border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); margin-bottom: 6px; }
+.tp summary { cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: center; list-style: none; font-weight: 500; font-size: 13px; }
+.tp summary::-webkit-details-marker { display: none; }
+.tp summary::before { content: "▸"; color: var(--fg-2); font-size: 11px; }
+.tp[open] summary::before { content: "▾"; }
+.tp summary .nm { flex: 1; min-width: 0; }
+.st-chip { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 3px; background: var(--line); color: var(--fg-2); white-space: nowrap; }
+.st-chip.run { background: var(--accent-soft); color: var(--accent); }
+.st-chip.ok { background: color-mix(in srgb, var(--tested) 18%, transparent); color: var(--tested); }
+.tp .body { padding: 0 12px 10px 12px; font-size: 12.5px; }
+.tp ol { padding-left: 18px; margin: 4px 0 8px; }
+.tp li { margin-bottom: 4px; }
+.tp li b { font-weight: 600; }
+.tp li span { color: var(--fg-2); display: block; }
+.tp .meta { color: var(--fg-2); margin-bottom: 6px; }
+.mini-btn { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 5px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.seq.steps li { cursor: pointer; padding: 4px 0; }
+.seq.steps li b { display: block; color: inherit; font-weight: 600; }
+.seq.steps li span { display: block; font-size: 12.5px; }
+.seq.steps li.cur b { color: var(--live); }
+.step-nav { display: flex; gap: 6px; margin: 4px 0 10px; }
+.tour ol { margin: 4px 0 8px; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
+.tour { max-height: min(560px, calc(100% - 24px)); overflow-y: auto; }
+.scene[data-mode="cut"] .stamp { display: none; }
+.cutui { position: absolute; left: 12px; top: 12px; width: min(290px, calc(100% - 24px)); background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; z-index: 4; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.cutui .cu-h { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); letter-spacing: .04em; }
+.cutui .cu-s { color: var(--fg-2); font-size: 11.5px; margin: 2px 0 8px; }
+.cutui .cu-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cutui .cu-d { line-height: 1.45; margin: 2px 0 8px; }
+.cutui .cu-n { color: var(--fg-2); font-size: 11.5px; line-height: 1.4; margin-top: 4px; }
+.cutui .cu-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 11px; color: var(--fg-2); margin: 4px 0 6px; }
+.cutui .cu-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
+@media (max-width: 760px) { .cutui { top: auto; bottom: 40px; max-height: 45%; overflow-y: auto; } .cutui .cu-n, .cutui .cu-s { display: none; } }
+
+.tour .rt { margin: 4px 0 8px; border-top: 1px solid var(--line); }
+.tour .rt-r { display: grid; grid-template-columns: 38% 1fr auto; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.35; align-items: start; }
+.tour .rt-l { color: var(--fg-2); }
+.tour .rt-v { color: var(--fg); font-weight: 500; }
+.tour .rt-v small { display: block; font-weight: 400; color: var(--fg-2); font-size: 11px; margin-top: 1px; }
+.tour .rt-k { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 3px; }
+.tour .rt-k.s { background: var(--accent-soft); color: var(--accent); }
+.tour .rt-k.t { background: var(--check-soft); color: var(--check); }
+.tour details.rt-tests { font-size: 12.5px; margin-bottom: 8px; }
+.tour details.rt-tests summary { cursor: pointer; color: var(--fg-2); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .04em; }
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 56vh auto auto; grid-template-areas: "top" "scene" "time" "panel"; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .timeline { grid-template-columns: minmax(0, 1fr); }
+  .seg .t, .seg .n i { display: none; }
+  .seg .n { text-align: center; }
+  .stamp { min-width: 0; padding: 6px 10px; }
+  .stamp .wk { font-size: 16px; }
+  .scene[data-mode="split"] #viewport, .scene[data-mode="split"] #labels { right: 0; bottom: 50%; }
+  .scene[data-mode="split"] #sld { left: 0; top: 50%; border-left: 0; border-top: 1px solid var(--line); }
+  .legend { font-size: 10.5px; gap: 4px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Akeshma 115kV/13.8kV S/S</h1>
+      <span>115/13.8kV · 2 × 67 MVA · double busbar GIS with GIB · from empty land to energization</span>
+    </div>
+    <div class="group" role="group" aria-label="Mode">
+      <span class="group-label">Mode</span>
+      <button class="chip-btn" data-mode="3d" aria-pressed="true">3D</button>
+      <button class="chip-btn" data-mode="plan" aria-pressed="false">2D plan</button>
+      <button class="chip-btn" data-mode="sld" aria-pressed="false">Single-line</button>
+      <button class="chip-btn" data-mode="split" aria-pressed="false">3D + single-line</button>
+      <button class="chip-btn" data-mode="cut" aria-pressed="false">GIS bay cutaway</button>
+    </div>
+    <div class="group" role="group" aria-label="Camera" id="camGroup">
+      <span class="group-label">View</span>
+      <button class="chip-btn" data-cam="overview" aria-pressed="true">Overview</button>
+      <button class="chip-btn" data-cam="plan" aria-pressed="false">Plan (top)</button>
+      <button class="chip-btn" data-cam="gis" aria-pressed="false">GIS hall</button>
+      <button class="chip-btn" data-cam="tx" aria-pressed="false">Transformers</button>
+      <button class="chip-btn" data-cam="ctrl" aria-pressed="false">Control bldg</button>
+      <button class="chip-btn" data-cam="site" aria-pressed="false">Site offices</button>
+    </div>
+    <div class="group" role="group" aria-label="Layers">
+      <span class="group-label">Show</span>
+      <button class="chip-btn" id="tgLabels" aria-pressed="true">Labels</button>
+      <button class="chip-btn" id="tgInside" aria-pressed="true">See inside</button>
+      <button class="chip-btn" id="tgGrid" aria-pressed="true">Grounding grid</button>
+    </div>
+    <div class="group" role="group" aria-label="Inside the buildings">
+      <span class="group-label">Inside</span>
+      <button class="chip-btn" data-tour="gis" aria-pressed="false">GIS hall tour</button>
+      <button class="chip-btn" data-tour="ctrl" aria-pressed="false">Control bldg tour</button>
+      <button class="chip-btn" data-tour="mv" aria-pressed="false">13.8kV bldg tour</button>
+    </div>
+  </header>
+
+  <main class="scene" id="scene" data-mode="3d" aria-label="Substation site views">
+    <div id="viewport"></div>
+    <div id="labels"></div>
+    <div id="plan2d" class="svgview" aria-label="2D site plan"></div>
+    <div id="sld" class="svgview" aria-label="Single-line diagram"></div>
+    <div id="tip" hidden></div>
+    <div class="stamp" id="stamp"><div class="wk" id="stampWk">Week 0</div><div class="st" id="stampSt">Stage 1</div></div>
+    <div class="tour" id="tour" hidden></div>
+    <div class="scene-note">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
+  </main>
+
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+
+  <footer class="timeline">
+    <div class="controls">
+      <button class="ctl" id="btnPrev" aria-label="Previous stage"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+      <button class="ctl primary" id="btnPlay" aria-label="Play"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2l10 6-10 6z"/></svg></button>
+      <button class="ctl" id="btnNext" aria-label="Next stage"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+      <button class="ctl speed" id="btnSpeed" aria-label="Playback speed">1×</button>
+      <button class="ctl" id="btnRestart" aria-label="Restart from empty land"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1-5.7 7.9l1.9-.6A4 4 0 1 0 8 4v2.5L4.5 3.2 8 0z"/></svg></button>
+    </div>
+    <div class="track">
+      <input type="range" id="scrub" min="0" max="12" step="0.001" value="7.45" aria-label="Construction timeline">
+      <div class="segs" id="segs"></div>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ---------------- Stage content ---------------- */
+const OK = 'Standard', CHK = 'Typical practice';
+const STAGES = [
+  { short: 'Survey', title: 'Site survey and investigation', wk: [0, 4],
+    text: 'The empty plot is surveyed and investigated before any design is fixed. Surveyors set out the boundary and a level grid, the geotechnical team drills boreholes, and soil resistivity is measured for the grounding design.',
+    acts: ['Topographic survey and boundary set-out', 'Boreholes and geotechnical report (bearing capacity, groundwater, chemistry)', 'Soil resistivity by the Wenner four-pin method along several traverses (IEEE 81)', 'Access, line route and cable route review'],
+    std: [['IEC 61936-1', 'Power installations above 1 kV AC: layout and clearances', 'ok'], ['IEEE 81', 'Soil resistivity by the Wenner four-pin method, readings in several directions', 'ok'], ['IEEE 998', 'Lightning shielding of substations', 'ok'], ['IEC 61082', 'Preparation of drawings', 'ok']],
+    hold: 'Topographic, geotechnical and soil resistivity reports approved by Akeshma.' },
+  { short: 'Earthworks', title: 'Site preparation and earthworks', wk: [4, 10],
+    text: 'The site is cleared, cut and filled to the design platform level, and compacted in layers. A temporary fence goes up, and a site compound is set up next to the gate with the contractor offices, the Akeshma owner office, parking and a laydown yard, and the access road base is formed.',
+    acts: ['Clearing and grubbing', 'Cut and fill to platform level, compacted in layers', 'Temporary site compound outside the fence: contractor offices, Akeshma owner office, welfare cabins, parking and laydown yard', 'Access road base from the public road to the gate'],
+    std: [['ASTM D1557', 'Compaction control of fill and base layers', 'ok'], ['Site safety plan', 'Temporary fencing, access control and safe work', 'chk']],
+    hold: 'Platform level survey and field density (compaction) tests accepted.' },
+  { short: 'Underground', title: 'Underground services', wk: [10, 14],
+    text: 'Everything that runs below ground is placed before foundations close it off: power cable trenches from the transformers to the 13.8kV switchgear, control cable routes, ducts, drainage and the transformer oil separator pit.',
+    acts: ['13.8kV power cable trench from transformers to the 13.8kV switchgear building', 'Control cable trench from GIS building to control building', 'Road crossing ducts and drainage', 'Oil separator pit for transformer oil containment'],
+    std: [['IEC 60502-2', 'Power cables 6 to 30 kV: construction and tests', 'ok'], ['Cable route design', 'Trench, duct and drainage layout to the project drawings', 'chk']],
+    hold: 'Trenches, ducts and bedding inspected before backfill.' },
+  { short: 'Grounding', title: 'Main grounding grid', wk: [14, 17],
+    text: 'A buried mesh of bare copper conductor is laid across the whole platform, typically about 0.5 m below grade, with ground rods and risers left for every piece of equipment, fence and building. It limits step and touch voltages during an earth fault, including faults inside the GIS enclosures.',
+    acts: ['Grid conductor sized from fault current and clearing time (IEEE 80)', 'Mesh spacing chosen to meet the touch and step limits, usually closer round the perimeter', 'Driven ground rods, typically copper-clad steel about 16 mm by 3 m', 'Buried joints made by exothermic welding or qualified compression connectors', 'Foundation rebar bonded to the grid', 'Risers left for equipment, structures, fence and buildings', 'Test points for later grid impedance measurement'],
+    std: [['IEEE 80', 'Substation grounding design: conductor sizes, depth, mesh spacing, rods, touch and step limits', 'ok'], ['IEEE 81', 'Measuring soil resistivity and grid impedance', 'ok'], ['IEEE 837', 'Qualification of permanent grounding joints', 'ok']],
+    hold: 'Joints and rods inspected before backfill. After construction: grid impedance by fall-of-potential through the test pits, and measured GPR, step, touch and transferred voltages (IEEE 80).' },
+  { short: 'Foundations', title: 'Foundations', wk: [17, 26],
+    text: 'Reinforced concrete is poured (shown dark while wet, light once cured): the GIS building raft, the control building slab, transformer plinths inside oil containment bunds, the firewall footing, and pads for the line gantry, masts and GIB supports.',
+    acts: ['GIS building raft with anchor points for the switchgear', 'Transformer plinths with oil bund walls', 'Firewall footing between the two transformers', 'Gantry, mast and GIB support pads', 'Control building slab', '13.8kV switchgear building slab with cable trench'],
+    std: [['Structural design', 'Foundations and plinths to the civil design and soil report', 'chk'], ['IEC 60076', 'Power transformers: weights and loads for the plinth and bund', 'ok'], ['IEEE 80', 'Rebar in slabs and foundations bonded to the grounding grid', 'ok']],
+    hold: 'Concrete cube tests passed and anchor bolt positions surveyed before equipment is set.' },
+  { short: 'Buildings', title: 'GIS building and control building', wk: [26, 40],
+    text: 'The GIS hall rises with its overhead crane for bay assembly. A separate 13.8kV switchgear building goes up beside the control building, which holds the relay and SCADA room, telecom room, auxiliary room and battery room. Both must be dry, clean and air conditioned before equipment arrives.',
+    acts: ['GIS hall walls, roof and overhead travelling crane', 'Control building: relay and control room, telecom room, DC and AC auxiliary room', 'Separate 13.8kV switchgear building with a cable trench under the panels', 'Separate battery room with its own exhaust ventilation, kept apart from the relay and switchgear rooms', 'HVAC, lighting, fire alarm and fire fighting', 'Security: doors, CCTV, access control'],
+    std: [['ASHRAE', 'HVAC design for buildings', 'ok'], ['NFPA 72 / NFPA 10', 'Fire alarm systems; portable fire extinguishers', 'ok'], ['IEC 62485-2', 'Battery room ventilation', 'ok'], ['IEC 61936-1', 'Building requirements for indoor installations', 'ok']],
+    hold: 'Buildings handed over clean, dry and air conditioned for GIS assembly.' },
+  { short: 'Steel', title: 'Steel structures and fence', wk: [36, 42],
+    text: 'Outdoor steel goes up: the 115kV line gantry where the overhead lines land, support steel for the outdoor SF6-to-air bushings and the gas-insulated busbar (GIB) runs, lightning shielding masts and the permanent perimeter fence.',
+    acts: ['115kV line termination gantry', 'Support steel for SF6/air bushings and GIB ducts', 'Lightning shielding masts', 'Permanent perimeter fence and gates, all bonded to the grid'],
+    std: [['IEEE 998', 'Lightning shielding', 'ok'], ['IEC 61936-1', 'Electrical clearances', 'ok'], ['IEEE 1119', 'Fence safety clearances', 'ok'], ['IEEE 80', 'Steel structures, fence and gates bonded to the grid', 'ok']],
+    hold: 'Steel erected, bolts torque-checked and every structure bonded to the grounding grid.' },
+  { short: 'HV equipment', title: 'GIS, GIB and power transformers', wk: [42, 56],
+    text: 'The 115kV GIS bays are assembled inside the hall and the GIB ducts are run out to the line bushings and to the transformers. The two 67 MVA transformers arrive on a low-bed trailer and a mobile crane lifts each one onto its plinth, where they are dressed with bushings, radiators and conservators, and oil filled under vacuum.',
+    acts: ['7 GIS bays: 4 line, 2 transformer, 1 bus coupler, on a double busbar', 'GIB from the GIS to the outdoor line bushings and to each transformer (IEC 62271-204)', 'Gas filling compartment by compartment, then leak checks on every flange', 'Gas quality (moisture, purity) measured after filling against the manufacturer limits', 'Transport impact recorders on the transformers checked before unloading', 'Transformers lifted onto plinths, dressed, and vacuum filled with mineral oil to IEC 60296', 'On-line dissolved gas monitor fitted on each transformer (IEC 60599 interpretation)'],
+    std: [['IEC 62271-203', 'Gas-insulated switchgear above 52 kV', 'ok'], ['IEC 62271-204', 'Gas-insulated busbar (rigid gas-insulated lines)', 'ok'], ['IEC 60076', 'Power transformers', 'ok'], ['IEC TS 62478', 'Partial discharge measurement (UHF)', 'ok'], ['IEC 60099-4', 'Surge arresters', 'ok']],
+    hold: 'Impact recorder records accepted, gas quality and leak results within limits, transformer oil results signed.' },
+  { short: 'MV & aux', title: '13.8kV switchgear and auxiliary supplies', wk: [50, 58],
+    text: 'The 13.8kV metal-enclosed switchgear is installed in its own building and cabled to the transformer LV side. Station service transformers, AC and DC distribution, battery banks and chargers bring the substation\'s own supplies alive. The yard gets its final high-resistivity surface layer.',
+    acts: ['14-panel 13.8kV metal-enclosed switchgear: 2 incomers, 6 feeders, 2 station service feeders, 2 VT/metering, bus section and riser', 'Withdrawable vacuum breakers, internal arc classified (IAC) switchgear to IEC 62271-200', '13.8kV power cables from transformers in the trench', 'Station service transformers feeding the AC distribution panel', 'Two 125V DC battery banks in the battery room, each with its own charger (a common duplicated DC system)', '48V DC battery and charger for telecom equipment', 'DC distribution panel feeding protection, control and breaker trip circuits', 'Yard finished with a high-resistivity surface layer (crushed rock or asphalt) as the grounding design requires (IEEE 80), plus road surfacing'],
+    std: [['IEC 62271-200', 'AC metal-enclosed switchgear 1 to 52 kV', 'ok'], ['IEEE 80', 'Yard surfacing and switchgear grounding', 'ok'], ['IEC 61439-2', 'Auxiliary AC and DC panels', 'ok'], ['IEC 60623 / IEEE 1115', 'Vented Ni-Cd batteries; battery sizing', 'ok'], ['IEEE 1106', 'Ni-Cd battery installation and maintenance', 'ok']],
+    hold: 'Auxiliary AC and DC supplies energized and checked.' },
+  { short: 'P&C / SCADA', title: 'Protection, control and SCADA', wk: [54, 66],
+    text: 'Relay and control panels are installed and wired to the GIS, transformers and switchgear. The substation automation system and RTU connect to Akeshma control centre over fibre and the telecom link.',
+    acts: ['Relay and control panels: line distance, differential, busbar, breaker failure', 'Control and CT/VT cabling, point-to-point wiring', 'Substation automation, RTU and SCADA link', 'SAS points list: alarms, indications, commands and measurands (IEC 61850)', 'Telecom equipment, fibre and tower'],
+    std: [['IEC 60255', 'Measuring relays and protection equipment', 'ok'], ['IEC 61850', 'Substation automation and communication', 'ok'], ['IEC 60870-5-104', 'Telecontrol link to the control centre', 'ok'], ['IEC 62053', 'Electricity metering', 'ok'], ['ITU-T G.826', 'Digital link performance', 'ok']],
+    hold: 'Every point in the SAS points list passed its open-loop and closed-loop tests with Akeshma control centre.' },
+  { short: 'Testing', title: 'Testing and pre-commissioning', wk: [64, 76],
+    text: 'Factory tests were done against the approved Inspection and Test Plan. On site, commissioning proves there was no transport damage, everything is installed correctly and works together, the protection and control schemes match the specification, the approved settings are applied, and the equipment is safe to put into service. Every test follows Akeshma approved commissioning procedures and is recorded on Akeshma test forms.',
+    acts: ['Done by the main contractor or an approved testing and commissioning contractor', 'Transformers: insulation resistance, winding resistance, ratio, vector group, frequency response analysis, tan delta, oil tests', 'GIS and GIB: SF6 purity and moisture, contact resistance, breaker timing, on-site HV AC test with partial discharge', 'CTs and VTs: ratio, polarity, saturation', 'Protection: secondary injection, then scheme, trip and interlocking tests', 'SAS points list open-loop and closed-loop tests'],
+    std: [['Akeshma commissioning procedure', 'Approved testing and commissioning procedures and test forms', 'chk'], ['IEC 62271 / IEC 60076', 'Equipment standards set the factory routine tests; site tests confirm them', 'ok'], ['IEC 61850', 'SAS signal list, open-loop and closed-loop checks', 'ok'], ['IEEE 81', 'Field measurement of the grounding system', 'ok']],
+    hold: 'All test sheets accepted by the commissioning engineer, punch list cleared, energization request submitted.' },
+  { short: 'Energize', title: 'Energization', wk: [76, 78],
+    text: 'With permits cancelled and earths removed, the switching programme runs step by step with Akeshma grid control centre: incoming line, then the 115kV busbar, then each transformer on no load, then the 13.8kV side, and finally load.',
+    acts: [],
+    std: [['Akeshma switching programme', 'The sequence shown is a typical one. Follow the approved switching programme agreed with Akeshma grid control centre', 'chk'], ['EN 50110-1', 'Operation of electrical installations: switching and permits', 'ok']],
+    hold: 'Substation in service on load, and handed over to operations.' }
+];
+const ENERGIZE = [
+  [0.03, 'Pre-energization check', 'All test sheets accepted, punch list category A closed, as-built drawings and protection settings approved, energization request granted by Akeshma grid control centre.'],
+  [0.07, 'Clear the site', 'Permits to work cancelled, working earths removed, all GIS earthing switches open, test leads and barriers removed, personnel clear of the equipment.'],
+  [0.11, 'Protection and DC ready', 'DC supplies healthy, all protection in service with approved settings, trip circuit supervision healthy, SCADA showing correct positions.'],
+  [0.20, 'Energize incoming line L1', 'Akeshma grid control centre energizes L1 from the remote end. Check voltage and phase sequence on the L1 voltage transformer.'],
+  [0.28, 'Phasing check', 'Confirm L1 phases match the drawings before anything is connected to the busbar.'],
+  [0.36, 'Energize the 115kV busbars', 'Close the L1 bus A disconnector and L1 breaker: bus A live. Close the bus coupler: bus B live. Check both busbar VTs. Other lines are connected the same way as their remote ends become ready.'],
+  [0.46, 'Prepare transformer T1', 'Tap changer on the nominal tap, cooling in automatic, Buchholz and pressure relief alarms healthy, oil levels correct.'],
+  [0.54, 'Energize T1 on no load', 'Close the T1 bay breaker. Expect inrush current; differential protection must stay stable. Listen for abnormal noise, check Buchholz, and keep T1 on no load for its soak period (often 24 hours).'],
+  [0.68, 'Energize T2 on no load', 'Repeat for T2 through its own GIB and bay breaker, with the same checks and soak period.'],
+  [0.76, '13.8kV phasing check', 'With both transformers live, check phasing across the open bus section so T1 and T2 sections can safely be paralleled later.'],
+  [0.84, 'Energize the 13.8kV switchgear', 'Close the T1 and T2 incomers: both 13.8kV sections live. Energize the station service transformers and change the AC supply over from the temporary source.'],
+  [0.91, 'Close feeders one by one', 'Each 13.8kV feeder is closed in turn with Akeshma distribution control centre, watching currents and alarms.'],
+  [0.97, 'On-load checks and handover', 'Protection stability on load (differential spill currents, directional checks), metering and SCADA readings verified. Substation handed over to operations, and the contractor demobilizes: site offices, welfare cabins, parking and the laydown yard are removed.']
+];
+/* Test procedures per equipment: typical industry practice based on IEC/IEEE methods. */
+const EQUIP = [
+  { key: 'tx', match: ['Power transformer'], title: 'Power transformer 67 MVA, 115/13.8kV', role: 'Steps 115kV down to 13.8kV for distribution. Conservator type with on-load tap changer, ONAN/ONAF cooling, Buchholz relay and an on-line dissolved gas monitor.', std: 'IEC 60076; IEC 60296 (oil); site commissioning tests', win: [10.08, 10.36],
+    tests: [['Impact recorder review', 'Transport shock records reviewed on arrival, before the unit is unloaded.'], ['Frequency response analysis (SFRA)', 'Site trace compared with the factory fingerprint to detect winding movement in transport (IEC 60076-18).'], ['Insulation resistance and polarization index', 'HV-LV, HV-earth, LV-earth. Typical: PI 2 or more, values close to factory.'], ['Winding resistance on all taps', 'Typical: within about 2% of factory values.'], ['Turns ratio, vector group and polarity', 'Typical: ratio within 0.5% of nameplate; vector group as nameplate. Bushing CT ratio and polarity also checked (routine test).'], ['Capacitance and tan delta', 'Windings and bushings. Typical: tan delta below 0.5% when new.'], ['Oil tests', 'Oil to IEC 60296. Breakdown voltage, moisture and a DGA baseline (IEC 60599); on-line monitor commissioned.'], ['Tap changer and cooling', 'OLTC through all taps; fan groups start and stop on temperature.'], ['Protective devices', 'Buchholz (alarm and trip), pressure relief, oil and winding temperature alarms and trips proven to the relay panel.']] },
+  { key: 'gis', match: ['Line bay', 'Transformer bay', 'Bus coupler bay', '115kV GIS busbar'], title: '115kV GIS bays and busbars', role: 'Gas-insulated switchgear: circuit breakers, disconnectors, earthing switches, CTs and VTs inside earthed metal enclosures on a double busbar. Each compartment has a temperature-compensated density monitor.', std: 'IEC 62271-203; IEC TS 62478; site commissioning tests', win: [10.18, 10.46],
+    tests: [['Gas quality', 'Moisture and purity measured in every compartment after filling, within the manufacturer limits (IEC 62271-4 handling guidance).'], ['Gas tightness', 'Leak check on all flanges after assembly. IEC 62271-203 sets a standard leakage rate of 0.5% per year per compartment.'], ['Gas density monitors', 'Alarm and lockout contacts proven at their set points, and the signals checked through to the control system.'], ['Main circuit resistance', 'Micro-ohm test through each current path, compared with factory values.'], ['Circuit breaker timing and travel', 'Opening and closing times, pole simultaneity, minimum coil voltages.'], ['Disconnector, earthing switch and interlocks', 'Operation, position indication, and every interlock in the approved table.'], ['On-site HV test with partial discharge', 'Per the commissioning procedure. Where no on-line PD system is installed, PD capability is often required to be shown on one bay with a portable system.'], ['Gas zone diagram', 'Gas-tight barriers identified on the enclosure and a gas zone diagram displayed at each local control cubicle.']] },
+  { key: 'gib', match: ['Gas-insulated busbar'], title: 'Gas-insulated busbar (GIB)', role: 'SF6-insulated tubular busbar carrying the 115kV connection from the GIS to the line bushings and to each transformer.', std: 'IEC 62271-203; IEC 62271-204 (long outdoor ducts); site commissioning tests', win: [10.18, 10.46],
+    tests: [['Gas moisture and tightness', 'Same checks as the GIS: gas quality after filling and a leak check on every flange.'], ['Main circuit resistance', 'Across every flange joint.'], ['HV test with partial discharge', 'Tested together with the GIS it connects to.']] },
+  { key: 'bush', match: ['SF6/air outdoor bushing', 'Surge arrester'], title: 'Outdoor bushings and surge arresters', role: 'SF6/air bushings take the GIS connection out to the overhead line; surge arresters protect the line entry from lightning and switching surges.', std: 'IEC 60099-4; IEEE 80; site commissioning tests', win: [10.3, 10.4],
+    tests: [['Insulation resistance', 'Arrester and bushing to earth.'], ['Arrester leakage current and counter', 'Baseline reading recorded; surge counter operation checked.'], ['Visual and earthing', 'Clean sheds, correct clearances, earth connections tight.']] },
+  { key: 'ct', match: [], title: 'Current and voltage transformers', role: 'Feed currents and voltages to protection and metering.', std: 'IEC 62271-203; IEC 61869-2; site commissioning tests', win: [10.26, 10.4],
+    tests: [['Ratio and polarity', 'Primary injection on each core and tap. Factory routine tests include turns ratio error at every tap.'], ['Secondary winding resistance (Rct)', 'Routine test at every tap; site value compared with factory.'], ['Excitation curve and knee point', 'Measured and compared with the core class (IEC 61869-2 class PX, or IEEE C57.13 class C).'], ['Insulation, burden and earthing', 'Single earth point per circuit; unused cores shorted.']] },
+  { key: 'mv', match: ['13.8kV switchgear panel'], title: '13.8kV metal-enclosed switchgear', role: '14 panels in two sections: incomers from T1 and T2, six feeders, two station service feeders, VT and metering panels, bus section and riser. LSC2B metal-enclosed, internal arc classified for 1 s, withdrawable vacuum breakers.', std: 'IEC 62271-200; site commissioning tests', win: [10.44, 10.62],
+    tests: [['Breaker timing', 'Timing tests on every circuit breaker at the factory, repeated at site.'], ['Insulation resistance and power-frequency withstand', 'At the level in the approved test procedure.'], ['Contact resistance', 'Busbar joints and breaker main contacts.'], ['Operating duty and mechanism', 'Close, trip and spring charge; rated operating sequence such as O-0.3s-CO-3min-CO (IEC 62271-100).'], ['Mechanical interlocks', 'Rack in and out, earth switch, shutters, lockable cable compartment door.'], ['Protection relays', 'Secondary injection of each protection function, then trip tests to the breaker.'], ['Phasing', 'Across the normally open bus section before the sections are ever paralleled.']] },
+  { key: 'cable', match: ['13.8kV power cable trench', '13.8kV cables'], title: '13.8kV power cables', role: 'XLPE cables from each transformer LV side to its incomer, laid in the trench.', std: 'IEC 60502-2; site commissioning tests', win: [10.36, 10.46],
+    tests: [['Insulation resistance', 'Each core to earth before and after the withstand test.'], ['AC or VLF withstand test', 'On the XLPE insulation at the level in the approved plan.'], ['Outer sheath test', 'Proves the sheath was not damaged during pulling.'], ['Phasing and continuity', 'End-to-end phase identification.']] },
+  { key: 'prot', match: ['Relay and control panel', 'SCADA', 'Operator HMI'], title: 'Protection, control and SCADA', role: 'Line distance, transformer differential, busbar and breaker failure protection, bay control, and the automation system and RTU linked to the control centre.', std: 'IEC 60255; IEC 61850; IEC 60870-5-104; IEEE C37.233', win: [10.6, 10.94],
+    tests: [['Settings verification', 'Approved settings applied and checked.'], ['Secondary injection', 'Every protection function: zones, slopes, timers, pickups.'], ['Trip circuit tests', 'From each relay to trip coils TC1 and TC2.'], ['Scheme tests', 'Breaker failure, busbar protection, intertrips and teleprotection with the remote end.'], ['Primary injection and stability', 'Differential and busbar schemes stable for through faults, operate for internal faults.'], ['SAS points list: open-loop test', 'Each alarm, indication, command and measurand checked locally at the HMI (IEC 61850 column).'], ['SAS points list: closed-loop test', 'The same points checked end to end with the control centre (LDC).'], ['IED type testing on RTDS', 'Not a site test: some utilities test IED models on a real-time simulator before approving them (IEEE C37.233 gives guidance on scheme testing).']] },
+  { key: 'dc', match: ['125V DC Ni-Cd battery', '48V DC battery', '125V battery charger', '48V battery charger', '125V DC distribution', 'AC distribution panel'], title: 'Batteries, chargers and DC/AC distribution', role: 'Two 125V Ni-Cd banks with a charger each (typical duplicated system), a 48V telecom battery, and DC and AC distribution panels.', std: 'IEEE 1115; IEEE 1106; IEC 60623; IEC 61439-2', win: [10.0, 10.14],
+    tests: [['Battery capacity discharge test', 'Discharged at the rated current for the rated time, final cell voltages recorded.'], ['Cell voltages and electrolyte levels', 'Every cell within limits after charging.'], ['Charger float and boost settings', 'Output voltage, current limit and ripple checked.'], ['DC earth fault and alarms', 'Earth fault detection, low voltage and charger fail alarms to SCADA.'], ['Insulation of DC circuits', 'Distribution circuits to earth.']] },
+  { key: 'earth', match: ['Copper grounding grid', 'Ground rod', 'Grounding riser', 'Exothermic welded', 'Earthing bar'], title: 'Grounding grid', role: 'Buried copper mesh, ground rods and risers that keep step and touch voltages within safe limits during an earth fault.', std: 'IEEE 80; IEEE 81', win: [10.0, 10.1],
+    tests: [['Grid impedance', 'Fall-of-potential or similar method (IEEE 81) from the test points, compared with the design value.'], ['GPR, step and touch voltage', 'Measured by injecting a test current through a remote electrode and scaling to the design fault current (IEEE 81).'], ['Outside the fence', 'Touch voltage on the fence and step voltage where people can walk outside it.'], ['Riser continuity', 'Each equipment riser to the grid; GIS enclosure bonding checked.']] },
+  { key: 'sst', match: ['Station service transformer'], title: 'Station service transformers', role: 'Supply the substation\'s own AC loads from the 13.8kV switchgear.', std: 'IEC 61439-2; site commissioning tests', win: [10.5, 10.58],
+    tests: [['Insulation resistance', 'HV and LV windings.'], ['Ratio and winding resistance', 'All taps.'], ['Oil breakdown voltage', 'Where oil filled.']] },
+  { key: 'tel', match: ['Telecom', 'Teleprotection', 'Optical distribution', 'Microwave dish'], title: 'Telecom', role: 'SDH multiplexer, teleprotection, fibre and microwave links to the control centre and remote substations.', std: 'ITU-T G.826', win: [10.78, 10.9],
+    tests: [['Link performance', 'Bit error rate and optical power on each link.'], ['Teleprotection end-to-end', 'Signal transfer and operating time with the remote end.'], ['Alarms to SCADA', 'Telecom equipment alarms proven.']] },
+  { key: 'line', match: ['115kV overhead line'], title: '115kV overhead line connection', role: 'Incoming overhead circuits L1 to L4 from the existing network, terminated on the gantry.', std: 'IEC 61936-1; site commissioning tests', win: [10.9, 10.98],
+    tests: [['Phasing', 'Line phases matched to the substation drawings.'], ['Insulation and clearances', 'Jumpers and insulator strings inspected; clearances to structures checked.']] }
+];
+const EQUIP_OBJ = { tx: 'Power transformer T1', gis: 'Line bay L1', gib: 'Gas-insulated busbar (GIB) to transformer T1', bush: 'SF6/air outdoor bushing L1', ct: 'Transformer bay T1', mv: '13.8kV switchgear panel: Incomer from T1', cable: '13.8kV power cable trench', prot: 'Relay and control panel', dc: '125V DC Ni-Cd battery bank 1', earth: 'Ground rod', sst: 'Station service transformer', tel: 'Telecom multiplexer', line: '115kV overhead line circuit L1' };
+const TEST_ORDER = EQUIP.slice().sort((a, b) => a.win[0] - b.win[0]);
+/* Ratings per equipment group. All values are typical figures based on IEC/IEEE practice; a real project's data schedule sets them. */
+const RATINGS = {
+  tx: [
+    ['Rated power', '67 MVA, ONAN/ONAF', 't', 'Project choice'],
+    ['Voltage ratio', '115 / 13.8 kV', 't', 'Project choice'],
+    ['Vector group', 'Dyn1', 't', 'Common for transmission to distribution'],
+    ['Impedance HV-LV', 'about 12% at principal tap', 't', 'Chosen to limit 13.8kV fault level'],
+    ['On-load tap changer', '±10%, oil or vacuum type', 't', 'Range and steps per project'],
+    ['Over-voltage', 'Up to 105% rated voltage continuously at rated load', 't', 'IEC 60076-1'],
+    ['Temperature rise', 'Top oil 60 K, average winding 65 K', 't', 'IEC 60076-2 standard limits'],
+    ['Cooling', 'ONAN, fans in groups for ONAF', 't', 'IEC 60076-2'],
+    ['Tank', 'Conservator type with Buchholz relay', 't', 'Common design'],
+    ['Sound level', 'Measured to IEC 60076-10', 't', 'Limit set per project'],
+    ['Oil and monitoring', 'Mineral oil to IEC 60296; on-line DGA', 't', 'IEC 60296 / IEC 60599'],
+    ['Transport', 'Impact recorder fitted', 't', 'Common practice for large units'],
+    ['Tank grounding', 'Bonded to the grid', 't', 'IEEE 80']
+  ],
+  gis: [
+    ['Nominal voltage', '115 kV, 60 Hz', 't', 'Common transmission voltage'],
+    ['Rated voltage / BIL', '123 kV / 550 kVp, 230 kV 1 min', 't', 'IEC 62271-1 standard levels'],
+    ['Rated current', 'Busbar 2500 A, bays 2000 A', 't', 'Standard values 1250 to 4000 A'],
+    ['Short-circuit rating', '40 kA, 104 kA peak', 't', 'Standard values: 31.5, 40, 50 or 63 kA'],
+    ['Breaker interrupting time', '3 cycles', 't', 'Common for transmission breakers'],
+    ['DC time constant', '45 ms', 't', 'IEC 62271-100 standard value'],
+    ['Service conditions', 'Indoor, normal service', 't', 'IEC 62271-1'],
+    ['Internal arc', 'Enclosure withstands arc for the stated duration', 't', 'IEC 62271-203'],
+    ['Gas leakage', 'At most 0.5% per year per compartment', 't', 'IEC 62271-203'],
+    ['Auxiliary supplies', '125 V DC; 400/230 V AC', 't', 'Common auxiliary voltages'],
+    ['Auxiliary insulation', '2 kV for 1 min', 't', 'IEC 62271-1']
+  ],
+  gib: [
+    ['Rated current', '2000 A', 't', 'Per project'],
+    ['Short-circuit rating', 'Same as GIS, 40 kA', 't', 'Standard values: 31.5, 40, 50 or 63 kA'],
+    ['Service conditions', 'Outdoor, sized for the site climate', 't', 'IEC 62271-1'],
+    ['Long outdoor runs', 'Gas-insulated lines', 't', 'IEC 62271-204'],
+    ['Gas leakage', 'At most 0.5% per year per compartment', 't', 'IEC 62271-203']
+  ],
+  bush: [
+    ['Surge arrester', 'Metal-oxide, Ur about 96 kV', 't', 'Selected per IEC 60099-5'],
+    ['Arrester grounding', 'Short, direct path to the grid', 't', 'IEC 60099-5 / IEEE 80'],
+    ['Bushing', 'SF6/air, rated as the GIS', 't', 'Per project']
+  ],
+  ct: [
+    ['Secondary current', '1 A', 't', 'Common choice'],
+    ['Protection cores', 'Class 5P, PX or TPY to suit the scheme', 't', 'IEC 61869-2'],
+    ['Routine tests', 'Ratio, polarity and excitation', 't', 'IEC 61869-2'],
+    ['CT terminals', 'Shorting-type terminal blocks', 't', 'Common practice']
+  ],
+  mv: [
+    ['Nominal voltage', '13.8 kV, 60 Hz', 't', 'Common distribution voltage'],
+    ['Insulation level', '17.5 kV, 95 kVp, 38 kV 1 min', 't', 'IEC 62271-1 standard levels'],
+    ['Rated current', 'Busbar and incomers 3150 A; feeders 630 A', 't', '67 MVA at 13.8 kV is about 2800 A'],
+    ['Short-time current', '31.5 kA, 3 s', 't', 'Per project'],
+    ['Peak withstand', '2.6 × short-time current (60 Hz)', 't', 'IEC 62271-1'],
+    ['Internal arc', 'IAC classified, e.g. AFLR', 't', 'IEC 62271-200'],
+    ['Service continuity', 'LSC2', 't', 'IEC 62271-200'],
+    ['Enclosure', 'IP4X indoor', 't', 'IEC 60529'],
+    ['Breakers', 'Withdrawable vacuum, class M2 / E2', 't', 'IEC 62271-100'],
+    ['Operating sequence', 'O-0.3s-CO-3min-CO', 't', 'IEC 62271-100 rated sequence'],
+    ['Grounding', 'Earth bar along the line-up, bonded to the grid', 't', 'IEEE 80']
+  ],
+  cable: [
+    ['Cable', '1-core 630 mm² Cu XLPE, several per phase', 't', 'Sized from about 2800 A per transformer'],
+    ['Sheath bonding', 'Single-point or both ends, by design', 't', 'IEEE 575'],
+    ['Installation', 'IEC 60502-2', 't', 'Typical practice']
+  ],
+  prot: [
+    ['DC supply', '125 V DC', 't', 'Common control and trip voltage'],
+    ['Trip circuits', 'Two independent trip coils', 't', 'Common practice'],
+    ['Line protection', 'Distance (21) and line differential (87L)', 't', 'Common scheme'],
+    ['Relays', 'Type tested', 't', 'IEC 60255'],
+    ['SAS', 'Alarms, indications, commands, measurands', 't', 'IEC 61850'],
+    ['Device numbers', 'IEEE C37.2 function numbers on drawings', 't', 'IEEE C37.2']
+  ],
+  dc: [
+    ['Station DC', '125 V DC, two banks with a charger each', 't', 'Duplication is common'],
+    ['Telecom DC', '48 V DC', 't', 'Common practice'],
+    ['Station AC', '400/230 V AC', 't', 'Common auxiliary AC voltage'],
+    ['Panel grounding', 'Bonded to the station earth bar', 't', 'IEEE 80']
+  ],
+  earth: [
+    ['Grid conductor', 'Bare copper, sized for fault current and time', 't', 'IEEE 80'],
+    ['Depth', 'About 0.5 m below grade', 't', 'Common in IEEE 80 examples'],
+    ['Mesh spacing', 'Chosen to meet touch and step limits', 't', 'IEEE 80'],
+    ['Ground rods', 'Copper-clad steel, about 16 mm × 3 m', 't', 'Common size'],
+    ['Joints', 'Exothermic or qualified compression', 't', 'IEEE 837'],
+    ['Surface layer', 'Crushed rock or asphalt', 't', 'IEEE 80'],
+    ['Design basis', 'IEEE 80 touch and step limits', 't', 'IEEE 80']
+  ],
+  sst: [
+    ['Rating', '13.8 / 0.4 kV, 500 kVA', 't', 'Per project'],
+    ['LV neutral', 'Solidly grounded', 't', 'Common practice'],
+    ['Tank grounding', 'Bonded to the grid', 't', 'IEEE 80']
+  ],
+  tel: [
+    ['Supply', '48 V DC', 't', 'Common practice'],
+    ['Fibre', 'OPGW on the incoming lines', 't', 'IEEE 1138']
+  ],
+  line: [
+    ['Voltage', '115 kV, 60 Hz, 3-phase', 't', 'Transmission voltage'],
+    ['Terminal equipment', 'Gantry, arresters, VT/CVT', 't', 'Common arrangement'],
+    ['Outdoor kiosks', 'IP54 or better', 't', 'IEC 60529'],
+    ['Structure grounding', 'Bonded to the grid', 't', 'IEEE 80']
+  ]
+};
+function equipFor(name) { return EQUIP.find(e => e.match.some(m => name.startsWith(m))); }
+
+/* ---------------- Three.js scene ---------------- */
+const vp = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+vp.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 1200);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 10; controls.maxDistance = 400;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb59f78, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+sun.position.set(60, 110, 50);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 300 });
+scene.add(sun);
+
+function mat(color, o) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85, metalness: 0.05 }, o || {})); }
+const M = {
+  desert: mat(0xc9b083), platform: mat(0xd9ccb0), road: mat(0x6f6b66), trench: mat(0x5e4b35),
+  concrete: mat(0xbdbab2), steel: mat(0x8c969f, { metalness: 0.4, roughness: 0.5 }),
+  copper: new THREE.MeshBasicMaterial({ color: 0xc8772f, transparent: true, opacity: 1, depthTest: true }),
+  gis: mat(0xa9b4bc, { metalness: 0.3, roughness: 0.45 }), gib: mat(0xb9c1c7, { metalness: 0.35, roughness: 0.4 }),
+  tx: mat(0x8f9c96, { metalness: 0.2, roughness: 0.6 }), porcelain: mat(0x7a5a46, { roughness: 0.4 }),
+  wall: mat(0xe6dcc8, { transparent: true, opacity: 0.32 }), roof: mat(0xcfc4ae, { transparent: true, opacity: 0.32 }),
+  fence: mat(0x7c858c, { transparent: true, opacity: 0.55 }), tempFence: mat(0xe8b23a, { transparent: true, opacity: 0.6 }),
+  yellow: mat(0xe2a72a), white: mat(0xf2f2ee), red: mat(0xc8462c), orange: mat(0xf08a24),
+  panel: mat(0xd8dcd6), panelDark: mat(0x5d6a72), scada: mat(0x2f7d63), battery: mat(0x3c4a55),
+  gravel: mat(0x55575a, { roughness: 0.95 }), glass: mat(0x5c7d8f), conductor: mat(0x50565a, { metalness: 0.6 }), black: mat(0x2a2d2f),
+  drive: mat(0x4a6378, { metalness: 0.2, roughness: 0.5 }), wet: mat(0x7f7c75, { roughness: 0.35 }), door: mat(0x6b5d4f),
+  shutter: mat(0x9aa1a6, { metalness: 0.3 }), copperSolid: mat(0xc8772f, { metalness: 0.5, roughness: 0.4 }), glassIns: mat(0x6d8f86, { roughness: 0.3 })
+};
+
+const OBJ = []; // registered animated objects
+const LIVE = []; // energized items
+function box(w, h, d, m) { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; return o; }
+function cyl(r, h, m, seg) { const g = new THREE.CylinderGeometry(r, r, h, seg || 16); g.translate(0, h / 2, 0); const o = new THREE.Mesh(g, m); o.castShadow = true; return o; }
+function strip(x1, z1, x2, z2, w, h, y, m) {
+  const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
+  const g = new THREE.BoxGeometry(L, h, w); g.translate(L / 2, h / 2, 0);
+  const o = new THREE.Mesh(g, m); o.position.set(x1, y, z1); o.rotation.y = -Math.atan2(dz, dx); o.receiveShadow = true; return o;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+function pipe(a, b, r, m) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dir = B.clone().sub(A), L = dir.length();
+  const g = new THREE.CylinderGeometry(r, r, L, 14); g.translate(0, L / 2, 0);
+  const o = new THREE.Mesh(g, m); o.position.copy(A); o.quaternion.setFromUnitVectors(UP, dir.normalize()); o.castShadow = true; return o;
+}
+function at(o, x, y, z) { o.position.set(x, y, z); return o; }
+function grp(...kids) { const g = new THREE.Group(); kids.forEach(k => g.add(k)); return g; }
+/* Geometry builders: everything below returns BufferGeometry, merged per material into one mesh */
+const Q = new THREE.Quaternion();
+const dist3 = (A, B) => Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
+const lerp3 = (A, B, f) => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f];
+function alongGeo(geo, A, B) {
+  const d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
+  Q.setFromUnitVectors(UP, d); geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(Q)); geo.translate(A[0], A[1], A[2]); return geo;
+}
+function boxG(w, h, d, x, y, z) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return g; }
+function barG(A, B, w) { const L = dist3(A, B); const g = new THREE.BoxGeometry(w, L, w); g.translate(0, L / 2, 0); return alongGeo(g, A, B); }
+function tubeG(A, B, r, seg) { const L = dist3(A, B); const g = new THREE.CylinderGeometry(r, r, L, seg || 16); g.translate(0, L / 2, 0); return alongGeo(g, A, B); }
+function discG(P, dir, r, t) { const g = new THREE.CylinderGeometry(r, r, t, 18); g.translate(0, -t / 2, 0); return alongGeo(g, P, [P[0] + dir[0], P[1] + dir[1], P[2] + dir[2]]); }
+function ringsG(A, B, r, every) {
+  const L = dist3(A, B), n = Math.max(1, Math.round(L / every)), dir = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L], out = [];
+  for (let i = 0; i <= n; i++) out.push(discG(lerp3(A, B, i / n), dir, r * 1.32, 0.14));
+  return out;
+}
+function shedG(A, B, r, pitch) {
+  const L = dist3(A, B), n = Math.max(2, Math.floor(L / pitch)), dir = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L];
+  const out = [tubeG(A, B, r, 12)];
+  for (let i = 1; i < n; i++) out.push(discG(lerp3(A, B, i / n), dir, r * 2.1, 0.06));
+  return out;
+}
+function latticeG(H, b0, b1, step, w) {
+  const G = [], n = Math.max(1, Math.round(H / step));
+  const c = y => { const b = (b0 + (b1 - b0) * y / H) / 2; return [[-b, y, -b], [b, y, -b], [b, y, b], [-b, y, b]]; };
+  for (let i = 0; i < n; i++) {
+    const A = c(H * i / n), B = c(H * (i + 1) / n);
+    for (let k = 0; k < 4; k++) {
+      const k2 = (k + 1) % 4;
+      G.push(barG(A[k], B[k], w), barG(i % 2 ? A[k] : A[k2], i % 2 ? B[k2] : B[k], w * 0.55), barG(B[k], B[k2], w * 0.6));
+    }
+  }
+  return G;
+}
+function latticeBeamG(L, d, h, step, w) {
+  const G = [], n = Math.max(1, Math.round(L / step));
+  const c = x => [[x, 0, -d / 2], [x, 0, d / 2], [x, h, d / 2], [x, h, -d / 2]];
+  G.push(barG(c(-L / 2)[0], c(-L / 2)[2], w * 0.6));
+  for (let i = 0; i < n; i++) {
+    const A = c(-L / 2 + L * i / n), B = c(-L / 2 + L * (i + 1) / n);
+    for (let k = 0; k < 4; k++) {
+      const k2 = (k + 1) % 4;
+      G.push(barG(A[k], B[k], w), barG(i % 2 ? A[k] : A[k2], i % 2 ? B[k2] : B[k], w * 0.55), barG(B[k], B[k2], w * 0.6));
+    }
+  }
+  return G;
+}
+function mergeMesh(geos, m) {
+  const g = THREE.BufferGeometryUtils.mergeBufferGeometries(geos.map(x => x.index ? x.toNonIndexed() : x));
+  const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; return o;
+}
+function wireMesh(A, B, sag, r, m) {
+  const pts = [];
+  for (let i = 0; i <= 20; i++) { const f = i / 20, P = lerp3(A, B, f); pts.push(new THREE.Vector3(P[0], P[1] - sag * 4 * f * (1 - f), P[2])); }
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, r, 6, false), m);
+}
+function wheelsG(xs, z, r) { const out = []; xs.forEach(x => [-z, z].forEach(zz => out.push(tubeG([x, r, zz - 0.25 * Math.sign(zz)], [x, r, zz + 0.25 * Math.sign(zz)], r, 14)))); return out; }
+/* reg: s = stage 1..12, [a,b] = window inside stage, anim = rise | drop | pop | ext | show */
+function reg(o, s, a, b, anim, opt) {
+  opt = opt || {};
+  const r = { o, start: s - 1 + a, end: s - 1 + b, anim, until: opt.until, fn: opt.fn, name: opt.name, dropH: opt.dropH || 16, cure: opt.cure,
+    base: o.position.clone(), scale: o.scale.clone() };
+  if (opt.name) o.userData.name = opt.name;
+  if (opt.live != null) { LIVE.push({ o, at: 11 + opt.live, mats: [] }); }
+  scene.add(o); OBJ.push(r); return o;
+}
+const ease = p => 1 - Math.pow(1 - p, 3);
+
+/* Ground and existing grid line */
+const desert = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M.desert);
+desert.rotation.x = -Math.PI / 2; desert.receiveShadow = true; scene.add(desert);
+
+function tower(x, z) {
+  const t = new THREE.Group();
+  [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([dx, dz]) => t.add(pipe([x + dx, 0, z + dz], [x + dx * 0.3, 26, z + dz * 0.3], 0.18, M.steel)));
+  [12, 18, 24].forEach(y => t.add(at(box(9, 0.4, 0.5, M.steel), x, y, z)));
+  t.userData.name = 'Existing 115kV double-circuit tower (by others)';
+  scene.add(t); return t;
+}
+tower(-37, -82); tower(-25, -82);
+
+/* ---- Stage 1: survey ---- */
+const BX = 58, BZ = 44;
+[[-BX, -BZ], [BX, -BZ], [BX, BZ], [-BX, BZ]].forEach(([x, z], i) =>
+  reg(at(grp(cyl(0.12, 1.6, M.orange), at(box(0.5, 0.25, 0.04, M.red), 0, 1.4, 0)), x, 0, z), 1, 0.05 + i * 0.05, 0.25 + i * 0.05, 'pop', { until: 2.2, name: 'Boundary survey peg' }));
+for (let x = -45; x <= 45; x += 15) for (let z = -30; z <= 30; z += 15)
+  reg(at(cyl(0.07, 0.9, M.orange, 6), x, 0, z), 1, 0.25, 0.5, 'pop', { until: 2.2, name: 'Level grid peg' });
+[[-30, -20], [-10, 12], [25, 5], [-20, -35], [40, -20]].forEach(([x, z], i) =>
+  reg(at(grp(at(box(1.6, 0.06, 1.6, M.trench), 0, 0, 0), at(box(0.4, 4.5, 0.4, M.yellow), 0, 0, 0), at(box(1.4, 0.4, 0.4, M.yellow), 0.4, 4.3, 0)), x, 0, z), 1, 0.45 + i * 0.08, 0.6 + i * 0.08, 'pop', { until: 1.2, name: 'Borehole drilling rig (geotechnical investigation)' }));
+reg(at(grp(pipe([0, 0, 0.5], [0, 1.5, 0], 0.04, M.black), pipe([-0.45, 0, -0.25], [0, 1.5, 0], 0.04, M.black), pipe([0.45, 0, -0.25], [0, 1.5, 0], 0.04, M.black), at(box(0.3, 0.25, 0.3, M.yellow), 0, 1.5, 0)), 8, 0, -8), 1, 0.05, 0.15, 'pop', { until: 1.4, name: 'Total station (topographic survey)' });
+for (let i = 0; i < 4; i++) reg(at(cyl(0.05, 0.6, M.red, 6), -14 + i * 4, 0, 24), 1, 0.7, 0.85, 'pop', { until: 1.6, name: 'Soil resistivity test probe (Wenner method)' });
+
+/* ---- Stage 2: earthworks ---- */
+reg(at(box(2 * BX + 4, 0.3, 2 * BZ + 4, M.platform), 0, 0, 0), 2, 0.1, 0.7, 'rise', { name: 'Compacted substation platform' });
+reg(strip(BX + 2, 26, 140, 26, 7, 0.32, 0, M.road), 2, 0.6, 0.95, 'ext', { name: 'Access road' });
+reg(strip(BX - 2, 26, -40, 26, 6, 0.33, 0, M.road), 2, 0.7, 1, 'ext', { name: 'Internal road' });
+const tf = [[-BX - 4, -BZ - 4, BX + 4, -BZ - 4], [BX + 4, -BZ - 4, BX + 4, BZ + 4], [BX + 4, BZ + 4, -BX - 4, BZ + 4], [-BX - 4, BZ + 4, -BX - 4, -BZ - 4]];
+tf.forEach((s, i) => reg(strip(s[0], s[1], s[2], s[3], 0.08, 2, 0, M.tempFence), 2, 0.05 + i * 0.05, 0.3 + i * 0.05, 'ext', { until: 7.6, name: 'Temporary construction fence' }));
+/* Temporary site compound outside the east fence: offices, welfare, parking, laydown. Mobilized at stage 2, removed at handover. */
+const TC = { x: 86, z: 44, w: 38, d: 26, until: 11.95 };
+const cabin = (w, m, stripe) => grp(box(w, 2.7, 3, m), at(box(w + 0.2, 0.18, 3.2, M.panelDark), 0, 2.7, 0), at(box(w, 0.35, 0.04, stripe || M.panelDark), 0, 2.15, 1.51),
+  ...Array.from({ length: Math.max(1, Math.floor(w / 3)) }, (_, k) => at(box(1.4, 0.9, 0.05, M.glass), -w / 2 + 1.6 + k * 3, 1.1, 1.52)), at(box(0.9, 2, 0.05, M.panelDark), w / 2 - 0.8, 0.15, 1.53),
+  at(box(1.6, 0.4, 1, M.panelDark), w / 2 - 0.8, -0.05, 2.0));
+const M_AK = mat(0x0e7a5a), M_CTR = mat(0xd98c2b), M_CONT = [mat(0x2f6f9f), mat(0xa63d32), mat(0x5b7d3a)];
+reg(at(box(TC.w, 0.14, TC.d, M.platform), TC.x, 0, TC.z), 2, 0.12, 0.3, 'rise', { until: TC.until, name: 'Temporary site compound (compacted pad)' });
+[[TC.x - TC.w / 2, TC.z - TC.d / 2, TC.x + TC.w / 2, TC.z - TC.d / 2], [TC.x + TC.w / 2, TC.z - TC.d / 2, TC.x + TC.w / 2, TC.z + TC.d / 2], [TC.x + TC.w / 2, TC.z + TC.d / 2, TC.x - TC.w / 2, TC.z + TC.d / 2], [TC.x - TC.w / 2, TC.z + TC.d / 2, TC.x - TC.w / 2, TC.z - TC.d / 2 + 6]]
+  .forEach((q, i) => reg(strip(q[0], q[1], q[2], q[3], 0.08, 2, 0.14, M.tempFence), 2, 0.2 + i * 0.03, 0.4 + i * 0.03, 'ext', { until: TC.until, name: 'Site compound fence' }));
+reg(at(cabin(12, M.white, M_CTR), 75, 0.14, 34.5), 2, 0.3, 0.42, 'drop', { until: TC.until, name: 'Contractor site office (project manager, engineers, QA/QC)' });
+reg(at(cabin(12, M.white, M_CTR), 75, 0.14, 38.6), 2, 0.34, 0.46, 'drop', { until: TC.until, name: 'Contractor site office (planning, HSE, document control)' });
+reg(at(cabin(9, M.white, M_AK), 91, 0.14, 34.5), 2, 0.38, 0.5, 'drop', { until: TC.until, name: 'Akeshma site office (owner engineers and inspection)' });
+reg(at(cabin(6, M.white, M_AK), 100.5, 0.14, 34.5), 2, 0.42, 0.54, 'drop', { until: TC.until, name: 'Akeshma meeting room' });
+reg(at(cabin(6, M.white), 91, 0.14, 38.6), 2, 0.46, 0.58, 'drop', { until: TC.until, name: 'Welfare cabin (mess room and first aid)' });
+reg(at(grp(box(2.4, 2.4, 2.4, M.white), at(box(2.6, 0.12, 2.6, M.panelDark), 0, 2.4, 0)), 97.5, 0.14, 38.6), 2, 0.5, 0.6, 'pop', { until: TC.until, name: 'Toilet cabin' });
+reg(grp(at(box(0.15, 3.2, 0.15, M.steel), 66.5, 0, 31), at(box(0.15, 3.2, 0.15, M.steel), 70.5, 0, 31), at(box(4.6, 1.6, 0.08, M_AK), 68.5, 1.8, 31)), 2, 0.5, 0.6, 'pop', { until: TC.until, name: 'Project signboard: Akeshma 115kV/13.8kV S/S' });
+reg(at(box(1.2, 1.4, 1.2, M.red), 84, 0.14, 34), 2, 0.55, 0.62, 'pop', { until: TC.until, name: 'Fire point and muster point' });
+/* Parking */
+reg(at(box(16, 0.06, 7, M.road), 96, 0.14, 50.5), 2, 0.4, 0.55, 'rise', { until: TC.until, name: 'Site parking' });
+for (let k = 0; k < 7; k++) reg(at(box(0.12, 0.02, 4.6, M.white), 89 + k * 2.4, 0.2, 51), 2, 0.5, 0.56, 'pop', { until: TC.until, name: 'Site parking' });
+[[90.2, 0xe8e8e8], [92.6, 0x3a5a8a], [97.4, 0xb53b2e], [99.8, 0xe8e8e8], [102.2, 0x5a5f63]].forEach(([x, c], k) => {
+  const car = grp(box(1.8, 0.75, 4.2, mat(c, { metalness: 0.3, roughness: 0.5 })), at(box(1.6, 0.55, 2.2, M.glass), 0, 0.75, -0.2));
+  car.position.set(x, 0.42, 51); reg(car, 3, 0.1 + k * 0.08, 0.2 + k * 0.08, 'pop', { until: TC.until - 0.02, name: k === 1 || k === 4 ? 'Akeshma staff vehicle' : 'Contractor staff vehicle' });
+});
+/* Laydown yard */
+reg(at(box(17, 0.06, 9, mat(0xbfae8c)), 75.5, 0.14, 50), 2, 0.4, 0.55, 'rise', { until: TC.until, name: 'Laydown yard' });
+[[70, 47.5, 0], [70, 52.5, 1], [76.5, 52.5, 2]].forEach(([x, z, k]) => reg(at(grp(box(6, 2.6, 2.4, M_CONT[k]), at(box(6.05, 0.1, 2.45, M.panelDark), 0, 2.6, 0)), x, 0.2, z), 2, 0.6 + k * 0.05, 0.7 + k * 0.05, 'drop', { until: TC.until, name: ['Store container (tools and consumables)', 'Store container (GIS spares and SF6 cylinders)', 'Store container (cable accessories)'][k] }));
+[[75, 47.2], [77.6, 47.2], [80.2, 47.2]].forEach(([x, z], k) => { const d = cyl(1.1, 1.0, mat(0x8a5a2b), 18); d.rotation.x = Math.PI / 2; d.position.set(x, 1.3, z - 0.5); reg(d, 4, 0.1 + k * 0.05, 0.2 + k * 0.05, 'pop', { until: 9.6, name: 'Cable drum (13.8kV XLPE)' }); });
+reg(grp(...[0, 1, 2].map(k => at(box(6, 0.22, 0.25, M.steel), 81, 0.2 + k * 0.24, 51.5 + k * 0.05)), ...[0, 1, 2].map(k => at(box(6, 0.22, 0.25, M.steel), 81, 0.2 + k * 0.24, 52.2))), 6, 0.6, 0.75, 'pop', { until: 7.9, name: 'Steel members stacked for erection' });
+reg(grp(at(box(3, 0.15, 1.2, mat(0x9b7a4c)), 81, 0.2, 48), at(box(2.6, 1.2, 1, mat(0x9b7a4c)), 81, 0.35, 48)), 8, 0.05, 0.15, 'pop', { until: 9.3, name: 'GIS module crates' });
+const excav = new THREE.Group();
+excav.add(mergeMesh([boxG(4.2, 0.9, 0.8, 0, 0, -1.1), boxG(4.2, 0.9, 0.8, 0, 0, 1.1)], M.black));
+const exHouse = new THREE.Group(); exHouse.position.y = 0.9; excav.add(exHouse);
+exHouse.add(mergeMesh([boxG(3.2, 1.3, 2.4, -0.3, 0, 0), boxG(1.2, 1.1, 2.4, -1.9, 0.1, 0)], M.yellow));
+exHouse.add(mergeMesh([boxG(1.2, 1.4, 1.0, 0.6, 1.3, 0.65)], M.glass));
+const exArm = new THREE.Group(); exArm.position.set(1.1, 1.0, -0.3); exHouse.add(exArm);
+exArm.add(mergeMesh([barG([0, 0, 0], [2.8, 2.6, 0], 0.45), barG([2.8, 2.6, 0], [4.6, 0.2, 0], 0.35), boxG(0.9, 0.8, 1.0, 4.7, -0.6, 0)], M.yellow));
+excav.userData.name = 'Excavator (cut and fill, trenching)';
+reg(excav, 2, 0, 1, 'show', { until: 3, fn: (p, t) => {
+  const q = Math.min(1, Math.max(0, t - 1)) * 0.5 + Math.min(1, Math.max(0, t - 2)) * 0.5;
+  excav.position.set(-40 + 70 * q, 0.3, -5 + 14 * Math.sin(q * 6.28)); excav.rotation.y = Math.sin(q * 9) * 0.8;
+  exHouse.rotation.y = Math.sin(t * 22) * 1.1; exArm.rotation.z = -0.25 + Math.sin(t * 47) * 0.3;
+} });
+const dumper = new THREE.Group();
+dumper.add(mergeMesh([boxG(2.2, 2.2, 2.4, 3, 0.7, 0)], M.white), mergeMesh([boxG(4.6, 1.8, 2.5, -0.6, 1.0, 0)], M.orange), mergeMesh([boxG(7.6, 0.4, 2.2, 0.6, 0.6, 0), ...wheelsG([-2.4, -0.9, 3], 1.1, 0.55)], M.black));
+dumper.userData.name = 'Dump truck (fill material)';
+reg(dumper, 2, 0.1, 0.9, 'show', { until: 2, fn: (p) => { const f = (p * 2) % 1; dumper.position.set(56 - 90 * f, 0.3, 30 - 4 * Math.sin(f * 3.14)); dumper.rotation.y = Math.PI; } });
+
+/* ---- Stage 3: underground ---- */
+const trenches = [
+  [-18, 13, -18, 17], [-4, 13, -4, 17], [-18, 17, 8.5, 17], [8.5, 17, 8.5, -10], [8.5, -10, 12, -10],
+  [2, -16, 6, -16], [6, -16, 6, 0], [6, 0, 10, 0], [-30, 26, 30, 26]
+];
+trenches.forEach((s, i) => reg(strip(s[0], s[1], s[2], s[3], i === 8 ? 1.2 : 1.6, 0.05, 0.3, M.trench), 3, 0.05 + i * 0.07, 0.3 + i * 0.07, 'ext', { name: i === 8 ? 'Road crossing ducts' : (i < 5 ? '13.8kV power cable trench (transformers to the 13.8kV building)' : 'Control cable trench (GIS to control building)') }));
+reg(at(box(4, 0.1, 3, M.trench), -11, 0.3, 21.5), 3, 0.7, 0.9, 'pop', { name: 'Oil separator pit (transformer oil containment)' });
+reg(at(box(1.6, 0.12, 1.6, M.concrete), -11, 0.3, 21.5), 3, 0.9, 1, 'pop', { name: 'Oil pit cover' });
+
+/* ---- Stage 4: grounding grid ---- */
+const gridObjs = [];
+let gi = 0;
+for (let x = -BX + 2; x <= BX - 2; x += 8) { gridObjs.push(reg(strip(x, -BZ + 2, x, BZ - 2, 0.25, 0.04, 0.31, M.copper), 4, 0.02 + gi * 0.03, 0.25 + gi * 0.03, 'ext', { name: 'Copper grounding grid conductor' })); gi++; }
+gi = 0;
+for (let z = -BZ + 2; z <= BZ - 2; z += 8) { gridObjs.push(reg(strip(-BX + 2, z, BX - 2, z, 0.25, 0.04, 0.31, M.copper), 4, 0.35 + gi * 0.035, 0.6 + gi * 0.035, 'ext', { name: 'Copper grounding grid conductor' })); gi++; }
+for (let x = -BX + 2; x <= BX - 2; x += 16) [-BZ + 2, BZ - 2].forEach(z => gridObjs.push(reg(at(cyl(0.18, 0.6, M.copper, 8), x, 0.3, z), 4, 0.75, 0.95, 'pop', { name: 'Ground rod' })));
+{ const welds = []; for (let x = -BX + 2; x <= BX - 2; x += 8) for (let z = -BZ + 2; z <= BZ - 2; z += 8) welds.push(boxG(0.55, 0.12, 0.55, x, 0.3, z));
+  gridObjs.push(reg(mergeMesh(welds, M.copperSolid), 4, 0.62, 0.75, 'show', { name: 'Exothermic welded grid joint' }));
+  const rp = [[-42, -28], [-20, -28], [2, -28], [-42, -12], [-20, -12], [2, -12], [-22, 7], [-14, 7], [-22, 13], [-14, 13], [-8, 7], [0, 7], [-8, 13], [0, 13], [-44, -37], [-30, -37], [-16, -37], [-27, 18], [5, 18], [10, -2], [40, -2], [10, 12], [40, 12]];
+  gridObjs.push(reg(mergeMesh(rp.map(([x, z]) => tubeG([x, 0.3, z], [x, 1.6, z], 0.09, 8)), M.copperSolid), 4, 0.82, 0.95, 'show', { name: 'Grounding riser left for equipment, steel and buildings' })); }
+
+/* ---- Stage 5: foundations ---- */
+const GIS = { x: -20, z: -20, w: 44, d: 16, h: 13 };
+const CB = { x: 25, z: 5, w: 30, d: 14, h: 5 };
+const MS = { x: 23, z: -10, w: 22, d: 10, h: 6 };
+const T1 = [-18, 10], T2 = [-4, 10];
+reg(at(box(GIS.w + 2, 0.6, GIS.d + 2, M.concrete), GIS.x, 0.3, GIS.z), 5, 0.05, 0.4, 'rise', { name: 'GIS building raft foundation', cure: true });
+reg(at(box(CB.w + 2, 0.5, CB.d + 2, M.concrete), CB.x, 0.3, CB.z), 5, 0.55, 0.85, 'rise', { name: 'Control building slab', cure: true });
+reg(at(box(MS.w + 2, 0.5, MS.d + 2, M.concrete), MS.x, 0.3, MS.z), 5, 0.65, 0.9, 'rise', { name: '13.8kV switchgear building slab with cable trench', cure: true });
+[T1, T2].forEach(([x, z], i) => {
+  reg(at(box(8, 0.6, 6, M.concrete), x, 0.3, z), 5, 0.3 + i * 0.1, 0.5 + i * 0.1, 'rise', { name: 'Transformer plinth', cure: true });
+  reg(grp(at(box(11, 0.6, 0.3, M.concrete), x, 0.3, z - 4), at(box(11, 0.6, 0.3, M.concrete), x, 0.3, z + 4), at(box(0.3, 0.6, 8, M.concrete), x - 5.5, 0.3, z), at(box(0.3, 0.6, 8, M.concrete), x + 5.5, 0.3, z)), 5, 0.4 + i * 0.1, 0.6 + i * 0.1, 'rise', { name: 'Oil containment bund', cure: true });
+});
+reg(at(box(1.2, 0.5, 10, M.concrete), -11, 0.3, 10), 5, 0.5, 0.65, 'rise', { name: 'Firewall footing', cure: true });
+[-44, -30, -16].forEach(x => reg(at(box(2.2, 0.5, 2.2, M.concrete), x, 0.3, -37), 5, 0.6, 0.75, 'pop', { name: 'Gantry footing' }));
+[[-27, 18], [5, 18]].forEach(([x, z]) => reg(at(box(2, 0.5, 2, M.concrete), x, 0.3, z), 5, 0.7, 0.8, 'pop', { name: 'Shielding mast footing' }));
+const mixer = new THREE.Group();
+mixer.add(mergeMesh([boxG(8, 0.5, 2.4, 0, 0.6, 0), ...wheelsG([-2.8, -1.4, 2.8], 1.1, 0.55)], M.black), mergeMesh([boxG(2, 2.2, 2.4, 3.2, 1.0, 0)], M.white));
+const drum = new THREE.Group(); drum.position.set(-1, 2.9, 0); drum.rotation.z = 0.22; mixer.add(drum);
+drum.add(mergeMesh([tubeG([-3, 0, 0], [2.6, 0, 0], 1.15, 18), tubeG([-3.8, 0, 0], [-3, 0, 0], 0.6, 14), boxG(5.4, 0.12, 0.12, -0.2, 1.1, 0)], M.orange));
+mixer.add(mergeMesh([barG([-4.6, 2.2, 0], [-6.2, 1.0, 0], 0.4)], M.steel));
+mixer.userData.name = 'Concrete truck mixer (pouring foundations)';
+reg(mixer, 5, 0, 1, 'show', { until: 5, fn: (p, t) => { const q = (p * 3) % 1, k = Math.floor(p * 3); const pts = [[-20, -8], [-11, 2], [25, -6], [25, -6]]; const A = pts[k], B = pts[k + 1]; mixer.position.set(A[0] + (B[0] - A[0]) * q, 0.3, A[1] + (B[1] - A[1]) * q); drum.rotation.x = t * 90; } });
+
+/* ---- Stage 6: buildings ---- */
+const inside = [], ROOFS = [];
+function building(B, s, a, b, nm, roofName) {
+  const t = 0.4, y0 = 0.9;
+  const walls = [
+    at(box(B.w, B.h, t, M.wall), B.x, y0, B.z - B.d / 2), at(box(B.w, B.h, t, M.wall), B.x, y0, B.z + B.d / 2),
+    at(box(t, B.h, B.d, M.wall), B.x - B.w / 2, y0, B.z), at(box(t, B.h, B.d, M.wall), B.x + B.w / 2, y0, B.z)
+  ];
+  walls.forEach((w, i) => { w.castShadow = false; reg(w, s, a + i * 0.05, b - 0.2 + i * 0.05, 'rise', { name: nm }); inside.push(w); });
+  const roof = at(box(B.w + 1, 0.5, B.d + 1, M.roof), B.x, y0 + B.h, B.z); roof.castShadow = false;
+  reg(roof, s, b - 0.15, b, 'pop', { name: roofName || nm }); inside.push(roof); ROOFS.push(roof);
+}
+building(GIS, 6, 0.0, 0.6, 'GIS building (115kV switchgear hall)');
+building(CB, 6, 0.4, 0.9, 'Control building', 'Control building roof');
+building(MS, 6, 0.5, 0.95, '13.8kV switchgear building', '13.8kV switchgear building roof');
+[0, 1].forEach(i => reg(at(box(2.2, 1.1, 1.6, M.panel), MS.x - 5 + i * 10, 0.9 + MS.h + 0.25, MS.z), 6, 0.96, 1, 'pop', { name: 'HVAC unit on 13.8kV building roof' }));
+reg(mergeMesh([boxG(0.06, 3.2, 3, MS.x + MS.w / 2 + 0.22, 0.9, MS.z + 1), boxG(1.2, 2.4, 0.06, MS.x - 6, 0.9, MS.z + MS.d / 2 + 0.22)], M.door), 6, 0.9, 1, 'show', { name: '13.8kV building doors (double equipment door on the east side)' });
+reg(grp(at(box(0.25, CB.h, CB.d, M.wall), 28, 0.9, CB.z), at(box(6.5, CB.h, 0.25, M.wall), 31.25, 0.9, CB.z)), 6, 0.6, 0.85, 'rise', { name: 'Control building internal walls (relay room, telecom room, auxiliary room)' });
+/* Control building interior */
+reg(grp(at(box(3.2, 0.75, 1.2, M.panel), 0, 0, 0), at(box(0.9, 0.55, 0.06, M.black), -0.8, 0.85, -0.3), at(box(0.9, 0.55, 0.06, M.black), 0.3, 0.85, -0.3), at(box(0.6, 1.1, 0.6, M.panelDark), 1.9, 0, 0.6)), 10, 0.5, 0.65, 'pop', { name: 'Operator HMI desk (substation automation workstation)' });
+OBJ[OBJ.length - 1].o.position.set(16, 0.8, CB.z + 8.6); OBJ[OBJ.length - 1].base.set(16, 0.8, CB.z + 8.6);
+for (let i = 0; i < 4; i++) reg(at(box(0.8, 2.1, 0.8, i === 3 ? M.white : M.panelDark), 29.2 + i * 0.95, 0.8, CB.z - 5.2), 10, 0.6 + i * 0.03, 0.75 + i * 0.03, 'pop', { name: ['Telecom multiplexer (SDH) cabinet', 'Teleprotection cabinet', 'Optical distribution frame (fibre patch panel)', 'Telecom 48V rectifier'][i] });
+reg(at(box(0.8, 1.0, 0.3, M.red), 11.2, 1.6, CB.z + CB.d / 2 - 0.4), 6, 0.9, 0.97, 'pop', { name: 'Fire alarm control panel (NFPA 72)' });
+reg(strip(12, CB.z + 3.4, 26, CB.z + 3.4, 0.9, 0.04, 0.8, M.steel), 10, 0.0, 0.2, 'ext', { name: 'Floor cable trench covers in front of the relay panels' });
+[[12, CB.z - 5.8], [27, CB.z + 6.2], [33, CB.z + 11.4]].forEach(([x, z]) => reg(at(cyl(0.14, 0.6, M.red, 10), x, 0.8, z), 9, 0.4, 0.5, 'pop', { name: 'Fire extinguisher (NFPA 10)' }));
+{ const gw = []; for (let x = GIS.x - 18; x <= GIS.x + 18; x += 6) [GIS.z - GIS.d / 2 - 0.22, GIS.z + GIS.d / 2 + 0.22].forEach(z => gw.push(boxG(3, 1.1, 0.06, x, 0.9 + 9.6, z)));
+  for (let x = CB.x - 12; x <= CB.x + 6; x += 4) gw.push(boxG(1.8, 1.2, 0.06, x, 0.9 + 2, CB.z + CB.d / 2 + 0.22));
+  reg(mergeMesh(gw, M.glass), 6, 0.85, 0.95, 'show', { name: 'Windows' });
+  reg(mergeMesh([boxG(0.08, 7, 6, GIS.x + GIS.w / 2 + 0.24, 0.9, GIS.z)], M.shutter), 6, 0.45, 0.6, 'show', { name: 'GIS hall roller shutter (equipment entry)' });
+  reg(mergeMesh([boxG(1.2, 2.4, 0.06, GIS.x + 12, 0.9, GIS.z + GIS.d / 2 + 0.22), boxG(1.2, 2.4, 0.06, GIS.x - 12, 0.9, GIS.z + GIS.d / 2 + 0.22), boxG(2.2, 2.6, 0.06, CB.x - 2, 0.9, CB.z + CB.d / 2 + 0.22)], M.door), 6, 0.85, 0.95, 'show', { name: 'Doors' });
+  reg(mergeMesh([boxG(3.6, 0.15, 1.6, CB.x - 2, 0.9 + 3.1, CB.z + CB.d / 2 + 1)], M.concrete), 6, 0.9, 1, 'show', { name: 'Entrance canopy' }); }
+reg(grp(at(box(GIS.w - 1, 0.5, 0.5, M.yellow), GIS.x, 11.6, GIS.z - 7), at(box(GIS.w - 1, 0.5, 0.5, M.yellow), GIS.x, 11.6, GIS.z + 7), at(box(1.2, 0.9, GIS.d - 1, M.yellow), GIS.x + 10, 11.0, GIS.z)), 6, 0.6, 0.75, 'pop', { name: 'GIS hall overhead travelling crane' });
+[0, 1, 2].forEach(i => reg(at(box(2.2, 1.1, 1.6, M.panel), CB.x - 8 + i * 6, 6.4, CB.z), 6, 0.92, 1, 'pop', { name: 'HVAC unit on control building roof' }));
+reg(grp(at(box(0.3, CB.h, 7, M.wall), 34.5, 0.9, CB.z - 3.5), at(box(5.5, CB.h, 0.3, M.wall), 37.25, 0.9, CB.z), at(box(0.06, 2.2, 1.1, M.panelDark), 34.33, 0.9, CB.z - 1.5)), 6, 0.6, 0.85, 'rise', { name: 'Battery room (separate, ventilated)' });
+reg(at(box(0.5, 0.9, 0.9, M.steel), 40.4, 3.6, CB.z - 3.5), 6, 0.85, 0.95, 'pop', { name: 'Battery room exhaust fan' });
+
+/* ---- Stage 7: steel ---- */
+const GX = [-44, -30, -16];
+GX.forEach(x => reg(at(mergeMesh(latticeG(15, 1.5, 0.9, 1.5, 0.13), M.steel), x, 0.6, -37), 7, 0.05, 0.3, 'rise', { name: '115kV line termination gantry (lattice column)' }));
+reg(at(mergeMesh(latticeBeamG(29.2, 1.0, 1.1, 1.46, 0.12), M.steel), -30, 15.6, -37), 7, 0.3, 0.42, 'pop', { name: '115kV line termination gantry beam' });
+const LINEX = [-38.5, -33, -27.5, -22];
+LINEX.forEach((x, i) => {
+  reg(at(box(1.6, 5.5, 1.6, M.steel), x, 0.3, -33), 7, 0.35 + i * 0.04, 0.5 + i * 0.04, 'rise', { name: 'SF6/air bushing support structure' });
+  reg(at(box(0.5, 4.5, 0.5, M.steel), x + 1.8, 0.3, -33.8), 7, 0.4 + i * 0.04, 0.55 + i * 0.04, 'rise', { name: 'Surge arrester support' });
+});
+const TXROUTE = [
+  [[-16.5, 4.8, -12], [-16.5, 4.8, 4], [-18, 4.8, 4], [-18, 5.4, 8.0]],
+  [[-11, 4.8, -12], [-11, 4.8, 2], [-4, 4.8, 2], [-4, 5.4, 8.0]]
+];
+TXROUTE.forEach(r => { for (let k = 0; k < 2; k++) { const A = r[k], B = r[k + 1]; const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / 5)); for (let j = 1; j <= n; j++) { const x = A[0] + (B[0] - A[0]) * j / n, z = A[2] + (B[2] - A[2]) * j / n; if (j === n && k === 1) continue; reg(grp(at(box(0.35, 4.1, 0.35, M.steel), 0, 0, 0), at(box(1.2, 0.2, 0.5, M.steel), 0, 4.0, 0)), 7, 0.5, 0.7, 'rise', { name: 'GIB support steel' }); OBJ[OBJ.length - 1].o.position.set(x, 0.3, z); OBJ[OBJ.length - 1].base.set(x, 0.3, z); } } });
+LINEX.forEach(x => { const g = grp(at(box(0.35, 4.1, 0.35, M.steel), 0, 0, 0), at(box(0.5, 0.2, 1.2, M.steel), 0, 4.0, 0)); g.position.set(x, 0.3, -30.5); reg(g, 7, 0.5, 0.7, 'rise', { name: 'GIB support steel' }); });
+[[-27, 18], [5, 18]].forEach(([x, z]) => reg(at(mergeMesh([...latticeG(20, 1.5, 0.35, 2, 0.12), barG([0, 20, 0], [0, 24, 0], 0.1)], M.steel), x, 0.6, z), 7, 0.6, 0.8, 'rise', { name: 'Lightning shielding mast' }));
+reg(at(mergeMesh(latticeG(26, 2.4, 0.7, 2.2, 0.14), M.steel), 44, 0.3, -12), 10, 0.55, 0.8, 'rise', { name: 'Telecom tower' });
+const pf = [[-BX, -BZ, BX, -BZ], [BX, -BZ, BX, 22], [BX, 30, BX, BZ], [BX, BZ, -BX, BZ], [-BX, BZ, -BX, -BZ]];
+pf.forEach((s, i) => reg(strip(s[0], s[1], s[2], s[3], 0.1, 2.6, 0.3, M.fence), 7, 0.65 + i * 0.05, 0.85 + i * 0.05, 'ext', { name: 'Permanent perimeter fence (bonded to grid)' }));
+{ const posts = []; pf.forEach(sg => { const L = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]), n = Math.ceil(L / 3); for (let k = 0; k <= n; k++) { const x = sg[0] + (sg[2] - sg[0]) * k / n, z = sg[1] + (sg[3] - sg[1]) * k / n; posts.push(barG([x, 0.3, z], [x, 3.2, z], 0.12)); } });
+  reg(mergeMesh(posts, M.steel), 7, 0.62, 0.9, 'show', { name: 'Fence post' }); }
+reg(grp(at(box(0.3, 3, 0.3, M.steel), BX, 0.3, 22), at(box(0.3, 3, 0.3, M.steel), BX, 0.3, 30), at(box(0.08, 2.4, 8, M.fence), BX, 0.3, 26)), 7, 0.9, 1, 'pop', { name: 'Main gate' });
+reg(at(box(0.6, 7, 9, M.concrete), -11, 0.6, 10), 7, 0.75, 0.95, 'rise', { name: 'Firewall between transformers' });
+
+/* ---- Stage 8: HV equipment ---- */
+const BAYX = [-38.5, -33, -27.5, -22, -16.5, -11, -5.5];
+const BAYNAME = ['Line bay L1', 'Line bay L2', 'Line bay L3', 'Line bay L4', 'Transformer bay T1', 'Transformer bay T2', 'Bus coupler bay'];
+[-23.2, -25].forEach((z, i) => reg(mergeMesh([tubeG([-42, 3.3, z], [-3, 3.3, z], 0.42, 20), ...ringsG([-42, 3.3, z], [-3, 3.3, z], 0.42, 5.5)], M.gis), 8, 0.05 + i * 0.05, 0.2 + i * 0.05, 'show', { name: '115kV GIS busbar ' + (i ? 'B' : 'A') + ' (double busbar)', live: 0.36 }));
+function gisBay(kind) {
+  const g = new THREE.Group(), E = [], S = [], D = [], P = [], GL = [];
+  S.push(boxG(1.8, 0.4, 1.8, 0, 0, 0));
+  [-4.4, -6.2].forEach(zb => {
+    S.push(boxG(0.25, 1.2, 0.25, -0.9, 0, zb), boxG(0.25, 1.2, 0.25, 0.9, 0, zb), boxG(2.1, 0.2, 0.5, 0, 1.0, zb));
+    E.push(tubeG([0, 1.2, zb], [0, 3.4, zb], 0.5), ...ringsG([0, 1.2, zb], [0, 3.4, zb], 0.5, 2.2));
+    D.push(boxG(0.55, 0.55, 0.4, 0.75, 2.6, zb));
+  });
+  E.push(tubeG([0, 1.5, -6.2], [0, 1.5, -0.6], 0.36), ...ringsG([0, 1.5, -6.2], [0, 1.5, -0.6], 0.36, 1.85));
+  E.push(tubeG([0, 0.4, 0], [0, 3.6, 0], 0.72, 24), ...ringsG([0, 0.4, 0], [0, 3.6, 0], 0.72, 3.2));
+  E.push(tubeG([0, 2.75, 0], [0, 3.15, 0], 0.86, 24));
+  D.push(boxG(1.1, 1.4, 0.7, 0, 0.4, 1.05));
+  E.push(tubeG([0, 3.6, 0], [0, 3.9, 0], 0.4));
+  if (kind === 'line') {
+    E.push(tubeG([0, 3.9, 0], [0, 3.9, -9.0], 0.36), ...ringsG([0, 3.9, 0], [0, 3.9, -9.0], 0.36, 1.5));
+    E.push(tubeG([0, 3.9, -2.2], [0, 4.9, -2.2], 0.42), tubeG([0, 3.9, -3.6], [0, 5.5, -3.6], 0.42), tubeG([0, 5.5, -3.6], [0, 5.9, -3.6], 0.55));
+    D.push(boxG(0.45, 0.45, 0.35, 0.6, 4.4, -2.2));
+  } else if (kind === 'tx') {
+    E.push(tubeG([0, 3.9, 0], [0, 3.9, 6.8], 0.36), ...ringsG([0, 3.9, 0], [0, 3.9, 6.8], 0.36, 1.7));
+    E.push(tubeG([0, 3.9, 2.2], [0, 4.9, 2.2], 0.42)); D.push(boxG(0.45, 0.45, 0.35, 0.6, 4.4, 2.2));
+  } else {
+    E.push(tubeG([0, 3.9, 0], [0, 3.9, -6.2], 0.36), ...ringsG([0, 3.9, 0], [0, 3.9, -6.2], 0.36, 2));
+  }
+  P.push(boxG(1.2, 2.2, 0.7, 0, 0, 3.6)); GL.push(boxG(0.6, 0.6, 0.04, 0, 1.3, 3.97));
+  const MON = [], PD = [];
+  [[0.78, 2.3, 0.2], [0.55, 2.0, -4.4], [0.55, 2.0, -6.2], [0.45, 1.6, -3]].forEach(([x, y, z]) => MON.push(tubeG([x, y, z], [x + 0.12, y, z], 0.13, 12)));
+  [[0.98, 0.45, 0], [0.98, 3.55, 0], [0, 1.5, -2.2]].forEach(([x, y, z]) => PD.push(boxG(0.16, 0.22, 0.22, x, y - 0.11, z)));
+  g.add(mergeMesh(MON, M.white), mergeMesh(PD, M.black));
+  g.add(mergeMesh(E, M.gis), mergeMesh(S, M.steel), mergeMesh(D, M.drive), mergeMesh(P, M.panel), mergeMesh(GL, M.glass));
+  return g;
+}
+BAYX.forEach((x, i) => {
+  const g = gisBay(i < 4 ? 'line' : i < 6 ? 'tx' : 'bc');
+  g.position.set(x, 0.9, GIS.z + 1.2);
+  reg(g, 8, 0.05 + i * 0.05, 0.2 + i * 0.05, 'drop', { dropH: 5, name: BAYNAME[i] + ' (115kV GIS: breaker, disconnectors, earthing switches, CTs, local control cubicle)', live: i < 4 ? (i === 0 ? 0.2 : 0.36) : (i === 4 ? 0.54 : i === 5 ? 0.68 : 0.36) });
+});
+LINEX.forEach((x, i) => {
+  const lv = i === 0 ? 0.2 : 0.36, A = [x, 4.8, -27.8], B = [x, 4.8, -30.5], C = [x, 5.8, -33];
+  reg(mergeMesh([tubeG(A, B, 0.32), tubeG(B, C, 0.32), ...ringsG(A, B, 0.32, 1.4), ...ringsG(B, C, 0.32, 1.8)], M.gib), 8, 0.45 + i * 0.03, 0.6 + i * 0.03, 'show', { name: 'Gas-insulated busbar (GIB) to line bushing L' + (i + 1), live: lv });
+  reg(at(mergeMesh([...shedG([0, 0, 0], [0, 5, 0], 0.28, 0.28), tubeG([0, 5, 0], [0, 5.25, 0], 0.5)], M.porcelain), x, 5.8, -33), 8, 0.5 + i * 0.03, 0.62 + i * 0.03, 'rise', { name: 'SF6/air outdoor bushing L' + (i + 1), live: lv });
+  reg(at(mergeMesh([...shedG([0, 0, 0], [0, 2.8, 0], 0.17, 0.2), discG([0, 2.6, 0], [0, 1, 0], 0.55, 0.05)], M.porcelain), x + 1.8, 4.8, -33.8), 8, 0.66 + i * 0.02, 0.76 + i * 0.02, 'rise', { name: 'Surge arrester (line entry)', live: lv });
+});
+TXROUTE.forEach((r, i) => {
+  const G = []; for (let k = 0; k < r.length - 1; k++) G.push(tubeG(r[k], r[k + 1], 0.36), ...ringsG(r[k], r[k + 1], 0.36, 3));
+  reg(mergeMesh(G, M.gib), 8, 0.74 + i * 0.06, 0.84 + i * 0.06, 'show', { name: 'Gas-insulated busbar (GIB) to transformer T' + (i + 1), live: i ? 0.68 : 0.54 });
+});
+function transformer(name) {
+  const g = new THREE.Group(), T = [], St = [], Bk = [], Pn = [], Pc = [], Gb = [];
+  St.push(boxG(6.4, 0.3, 4.4, 0, 0, 0));
+  T.push(boxG(6, 3.9, 4, 0, 0.3, 0), boxG(6.2, 0.15, 4.2, 0, 4.2, 0));
+  for (let x = -2.7; x <= 2.71; x += 0.6) [-2.06, 2.06].forEach(z => T.push(boxG(0.12, 3.5, 0.12, x, 0.45, z)));
+  [-1, 1].forEach(sd => {
+    for (let k = 0; k < 14; k++) T.push(boxG(1.3, 3.0, 0.05, sd * 3.9, 0.7, -1.62 + k * 0.25));
+    T.push(tubeG([sd * 3.9, 3.75, -1.75], [sd * 3.9, 3.75, 1.75], 0.12), tubeG([sd * 3.9, 0.65, -1.75], [sd * 3.9, 0.65, 1.75], 0.12));
+    [-0.9, 0.9].forEach(z => { T.push(tubeG([sd * 3.0, 3.75, z], [sd * 3.3, 3.75, z], 0.15), tubeG([sd * 3.0, 0.65, z], [sd * 3.3, 0.65, z], 0.15)); Bk.push(tubeG([sd * 4.55, 1.4, z], [sd * 4.8, 1.4, z], 0.42)); });
+  });
+  T.push(tubeG([-1.9, 5.5, 1.1], [1.9, 5.5, 1.1], 0.55, 20), tubeG([2.2, 5.5, 1.1], [3.0, 5.5, 1.1], 0.28, 14));
+  St.push(barG([-1.4, 4.35, 1.1], [-1.4, 5.0, 1.1], 0.15), barG([1.4, 4.35, 1.1], [1.4, 5.0, 1.1], 0.15), barG([2.6, 4.35, 1.1], [2.6, 5.25, 1.1], 0.12));
+  T.push(tubeG([0.6, 4.35, 0.5], [0.6, 5.0, 1.0], 0.08)); Bk.push(boxG(0.3, 0.25, 0.25, 0.6, 4.55, 0.7));
+  T.push(boxG(1.1, 2.6, 0.7, -2.2, 0.8, -2.35));
+  Gb.push(boxG(2.8, 0.8, 1.2, 0, 4.35, -1.5), ...ringsG([0, 4.35, -2.1], [0, 4.35, -0.9], 1.0, 1.2).slice(0, 0));
+  T.push(boxG(2.8, 1.6, 0.9, 0, 1.6, 2.45));
+  [-0.8, 0, 0.8].forEach(x => Bk.push(tubeG([x, 1.6, 2.6], [x, -0.6, 2.6], 0.09, 8)));
+  Pn.push(boxG(0.9, 1.7, 0.5, 2.3, 0.3, 2.4));
+  Pc.push(...shedG([1.9, 4.35, -1.4], [1.9, 5.3, -1.4], 0.08, 0.14));
+  g.add(mergeMesh(T, M.tx), mergeMesh(St, M.steel), mergeMesh(Bk, M.black), mergeMesh(Pn, M.panel), mergeMesh(Pc, M.porcelain), mergeMesh(Gb, M.gib));
+  g.userData.name = name; return g;
+}
+const tx1 = transformer('Power transformer T1, 67 MVA, 115/13.8kV (GIB connected)'); tx1.position.set(T1[0], 0.9, T1[1]);
+const tx2 = transformer('Power transformer T2, 67 MVA, 115/13.8kV (GIB connected)'); tx2.position.set(T2[0], 0.9, T2[1]);
+const ROADZ = 26, BEDY = 0.3 + 1.25, LIFTY = 9.5;
+function txFn(tx, px, pz) {
+  return p => {
+    if (p < 0.4) { const f = ease(p / 0.4); tx.position.set(64 + (px - 64) * f, BEDY, ROADZ); }
+    else if (p < 0.55) { const f = (p - 0.4) / 0.15; tx.position.set(px, BEDY + f * (LIFTY - BEDY), ROADZ); }
+    else if (p < 0.8) { const f = (p - 0.55) / 0.25; tx.position.set(px, LIFTY, ROADZ + (pz - ROADZ) * f); }
+    else { const f = ease((p - 0.8) / 0.2); tx.position.set(px, LIFTY - f * (LIFTY - 0.9), pz); }
+  };
+}
+const TXW = [[7.12, 7.42], [7.42, 7.72]];
+reg(tx1, 8, 0.12, 0.42, 'show', { name: tx1.userData.name, live: 0.54, fn: txFn(tx1, T1[0], T1[1]) });
+reg(tx2, 8, 0.42, 0.72, 'show', { name: tx2.userData.name, live: 0.68, fn: txFn(tx2, T2[0], T2[1]) });
+const trailer = new THREE.Group();
+trailer.add(mergeMesh([boxG(2.4, 2.4, 2.5, 8.2, 0.7, 0)], M.red), mergeMesh([boxG(10, 0.35, 3, 0, 0.9, 0), boxG(3, 0.5, 2.6, 6.2, 0.6, 0), ...wheelsG([-3.8, -2.6, -1.4, 6, 8.4], 1.15, 0.5)], M.black));
+trailer.userData.name = 'Low-bed trailer delivering the transformer';
+reg(trailer, 8, 0.12, 0.72, 'show', { until: 7.75, fn: (p, t) => {
+  for (let k = 0; k < 2; k++) {
+    const q = (t - TXW[k][0]) / 0.3, tx = k ? tx2 : tx1, px = k ? T2[0] : T1[0];
+    if (q >= 0 && q < 0.4) { trailer.visible = true; trailer.position.set(tx.position.x, 0.3, ROADZ); return; }
+    if (q >= 0.4 && q < 0.55) { trailer.visible = true; trailer.position.set(px, 0.3, ROADZ); return; }
+    if (q >= 0.55 && q < 1) { trailer.visible = true; trailer.position.set(px + (q - 0.55) / 0.45 * 90, 0.3, ROADZ); if (trailer.position.x > 60) trailer.visible = false; return; }
+  }
+  trailer.visible = false;
+} });
+const crane = new THREE.Group();
+crane.add(mergeMesh([boxG(12, 1.4, 2.8, 0, 0.9, 0), boxG(2.2, 1.8, 2.6, 5, 1.4, 0)], M.yellow), mergeMesh([...wheelsG([-4.4, -3, 2.6, 4.2], 1.25, 0.65)], M.black), mergeMesh([boxG(0.35, 0.3, 7, -4.5, 0.55, 0), boxG(0.35, 0.3, 7, 4.5, 0.55, 0), boxG(1, 0.15, 1, -4.5, 0, 3.4), boxG(1, 0.15, 1, -4.5, 0, -3.4), boxG(1, 0.15, 1, 4.5, 0, 3.4), boxG(1, 0.15, 1, 4.5, 0, -3.4)], M.steel), mergeMesh([boxG(1.6, 1.4, 1.2, 5.2, 2.3, 0.6)], M.glass));
+const slew = new THREE.Group(); slew.position.set(-2, 2.3, 0); crane.add(slew);
+slew.add(mergeMesh([boxG(4, 1.8, 2.6, -0.5, 0, 0)], M.yellow), mergeMesh([boxG(1.4, 1.7, 2.8, -2.9, 0, 0)], M.black), mergeMesh([boxG(1.2, 1.4, 1.0, 1.0, 0.4, 1.2)], M.glass));
+const boomG = new THREE.Group(); boomG.position.set(1.2, 1.5, 0); slew.add(boomG);
+{ const bs = [[0, 11, 1.0], [10, 20, 0.82], [19, 28, 0.66], [27, 31, 0.5]].map(([a, b, w]) => { const g = new THREE.BoxGeometry(b - a, w, w); g.translate((a + b) / 2, 0, 0); return g; }); boomG.add(mergeMesh([...bs, boxG(1, 0.8, 0.6, 31, -0.4, 0)], M.yellow)); }
+crane.position.set(4, 0.3, 19);
+crane.userData.name = 'Mobile crane (transformer lift)';
+const hookLine = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6).translate(0, -0.5, 0), M.black);
+const hookBlock = mergeMesh([boxG(0.7, 0.9, 0.5, 0, -0.45, 0)], M.red);
+const slings = mergeMesh([barG([0, 0, 0], [-2.6, -1.4, -1.6], 0.05), barG([0, 0, 0], [2.6, -1.4, -1.6], 0.05), barG([0, 0, 0], [-2.6, -1.4, 1.6], 0.05), barG([0, 0, 0], [2.6, -1.4, 1.6], 0.05)], M.black);
+const tipV = new THREE.Vector3();
+reg(crane, 8, 0.05, 1, 'show', { until: 7.8, fn: (p, t) => {
+  const tx = t < 7.42 ? tx1 : tx2, H = new THREE.Vector3(tx.position.x, tx.position.y + 6.6, tx.position.z);
+  const px = crane.position.x - 0.8, pz = crane.position.z;
+  slew.rotation.y = -Math.atan2(H.z - pz, H.x - px) - 0;
+  const d = Math.hypot(H.x - px, H.z - pz);
+  boomG.rotation.z = Math.acos(Math.min(0.98, Math.max(0.15, (d - 1.2) / 31)));
+  crane.updateMatrixWorld(true); boomG.localToWorld(tipV.set(31.4, -0.4, 0));
+  hookLine.visible = hookBlock.visible = slings.visible = crane.visible;
+  const hy = Math.min(tipV.y - 1, H.y + 1.5);
+  hookLine.position.copy(tipV); hookLine.scale.y = Math.max(0.5, tipV.y - hy);
+  hookBlock.position.set(tipV.x, hy, tipV.z);
+  slings.position.set(tipV.x, hy - 0.9, tipV.z);
+  const q = t < 7.42 ? (t - 7.12) / 0.3 : (t - 7.42) / 0.3;
+  slings.visible = crane.visible && q >= 0.4 && q < 1;
+} });
+[hookLine, hookBlock, slings].forEach(o => { scene.add(o); o.visible = false; });
+/* GIS hall interior services */
+{ const L = []; for (let x = GIS.x - 18; x <= GIS.x + 18; x += 6) [GIS.z - 4, GIS.z + 4].forEach(z => L.push(boxG(1.4, 0.12, 0.35, x, 13.2, z)));
+  reg(mergeMesh(L, M.white), 6, 0.7, 0.8, 'show', { name: 'Hall lighting' }); }
+[[GIS.x - GIS.w / 2 + 0.45, GIS.z - 3], [GIS.x - GIS.w / 2 + 0.45, GIS.z + 3], [GIS.x + GIS.w / 2 - 0.45, GIS.z - 5]].forEach(([x, z]) =>
+  reg(at(grp(box(0.3, 1, 1, M.steel), at(cyl(0.38, 0.05, M.black, 16), 0, 0.5, 0)), x, 1.3, z), 6, 0.8, 0.9, 'pop', { name: 'Low-level SF6 exhaust fan (SF6 is heavier than air, so it is extracted at floor level)' }));
+reg(at(box(1.0, 1.2, 0.3, M.panel), GIS.x - 16, 1.6, GIS.z + GIS.d / 2 - 0.4), 9, 0.3, 0.4, 'pop', { name: 'SF6 and oxygen gas detection panel' });
+reg(strip(GIS.x - GIS.w / 2 + 1, GIS.z + GIS.d / 2 - 0.3, GIS.x + GIS.w / 2 - 1, GIS.z + GIS.d / 2 - 0.3, 0.08, 0.06, 1.3, M.copperSolid), 6, 0.85, 0.95, 'ext', { name: 'Earthing bar around the hall (bonded to the grounding grid)' });
+reg(strip(GIS.x - 20, GIS.z + 4.2, GIS.x + 20, GIS.z + 4.2, 0.9, 0.04, 0.9, M.steel), 8, 0.85, 0.95, 'ext', { name: 'Floor cable trench covers (control cables to the LCCs)' });
+reg(grp(strip(GIS.x - 20, GIS.z + 5.6, GIS.x + 20, GIS.z + 5.6, 0.12, 0.02, 0.91, M.yellow), strip(GIS.x - 20, GIS.z + 7.2, GIS.x + 20, GIS.z + 7.2, 0.12, 0.02, 0.91, M.yellow)), 8, 0.9, 1, 'show', { name: 'Marked escape walkway' });
+[[GIS.x - 12, GIS.z + 7.3], [GIS.x + 12, GIS.z + 7.3], [GIS.x + 20.5, GIS.z - 2]].forEach(([x, z]) => reg(at(cyl(0.14, 0.6, M.red, 10), x, 0.9, z), 9, 0.4, 0.5, 'pop', { name: 'Fire extinguisher (NFPA 10)' }));
+BAYX.forEach((x, i) => reg(at(box(1.1, 0.45, 0.05, M.white), x, 5.1, GIS.z + 4.85), 8, 0.9, 1, 'pop', { name: 'Bay nameplate: ' + BAYNAME[i] }));
+reg(at(grp(box(1.6, 1.6, 1.2, M.white), at(box(1.5, 0.3, 1.1, M.scada), 0, 1.6, 0)), GIS.x + 18, 0.9, GIS.z + 5), 8, 0.3, 0.9, 'show', { until: 7.95, name: 'SF6 gas handling cart' });
+
+/* ---- Stage 9: MV and auxiliaries ---- */
+const MVP = ['Incomer from T1', 'Feeder F1', 'Feeder F2', 'Feeder F3', 'Station service transformer SST1 feeder', 'VT and metering, section 1', 'Bus section breaker (normally open)', 'Bus riser', 'Feeder F4', 'Feeder F5', 'Feeder F6', 'Station service transformer SST2 feeder', 'VT and metering, section 2', 'Incomer from T2'];
+function mvPanel(kind) {
+  const g = new THREE.Group();
+  g.add(mergeMesh([boxG(0.86, 2.3, 1.7, 0, 0, 0), boxG(0.86, 0.35, 1.2, 0, 2.3, -0.2)], M.panel));
+  g.add(mergeMesh([boxG(0.6, 0.5, 0.03, 0, 1.6, 0.86), boxG(0.5, 0.18, 0.03, 0, 0.45, 0.86)], M.panelDark));
+  g.add(mergeMesh([boxG(0.32, 0.22, 0.03, 0, 1.75, 0.885), boxG(0.22, 0.3, 0.03, 0, 0.95, 0.875)], kind === 'vt' ? M.black : M.glass));
+  g.add(mergeMesh([boxG(0.06, 0.06, 0.06, 0.28, 1.05, 0.88)], kind === 'in' ? M.red : M.scada));
+  return g;
+}
+MVP.forEach((nm, i) => {
+  const kind = nm.startsWith('Incomer') ? 'in' : nm.startsWith('VT') ? 'vt' : 'f';
+  const g = mvPanel(kind); g.position.set(MS.x - 6.8 + i * 0.9 + (i > 6 ? 0.6 : 0), 0.8, MS.z - 1.6);
+  reg(g, 9, 0.05 + i * 0.02, 0.2 + i * 0.02, 'drop', { dropH: 4, name: '13.8kV switchgear panel: ' + nm, live: nm.startsWith('Bus section') ? null : 0.84 });
+});
+reg(strip(MS.x - 7.4, MS.z - 1.6, MS.x + 7.2, MS.z - 1.6, 1.2, 0.05, 0.79, M.trench), 9, 0.0, 0.05, 'ext', { name: 'Cable trench under the switchgear (13.8kV cables from T1 and T2)' });
+reg(strip(MS.x - 7.4, MS.z + 0.9, MS.x + 7.2, MS.z + 0.9, 1.0, 0.03, 0.8, M.black), 9, 0.5, 0.6, 'ext', { name: 'Insulating rubber mat in the operating aisle' });
+reg(at(grp(box(0.7, 0.9, 0.8, M.drive), at(box(0.8, 0.1, 0.9, M.black), 0, 0, 0)), MS.x + 8.6, 0.8, MS.z + 2.4), 9, 0.6, 0.7, 'pop', { name: 'Breaker service trolley and earthing truck' });
+reg(at(grp(box(0.3, 1, 1, M.steel), at(cyl(0.38, 0.05, M.black, 16), 0, 0.5, 0)), MS.x - MS.w / 2 + 0.45, 3.4, MS.z + 2), 6, 0.95, 1, 'pop', { name: '13.8kV room exhaust fan' });
+[[MS.x - 9, MS.z + 4.2], [MS.x + 9.6, MS.z - 3.8]].forEach(([x, z]) => reg(at(cyl(0.14, 0.6, M.red, 10), x, 0.8, z), 9, 0.4, 0.5, 'pop', { name: 'Fire extinguisher (NFPA 10)' }));
+[[CB.x - 8, CB.z + 11], [CB.x - 3, CB.z + 11]].forEach(([x, z], i) => reg(at(grp(box(2, 2, 1.6, M.tx), at(box(2.3, 0.3, 0.3, M.porcelain), 0, 2, 0)), x, 0.3, z), 9, 0.4 + i * 0.05, 0.55 + i * 0.05, 'drop', { name: 'Station service transformer', live: 0.84 }));
+[['125V DC Ni-Cd battery bank 1', 2.6, -5.6], ['125V DC Ni-Cd battery bank 2', 2.6, -3.6], ['48V DC battery bank (telecom)', 1.6, -1.6]].forEach(([nm, w, dz], i) =>
+  reg(at(grp(box(w, 0.35, 0.8, M.steel), at(box(w - 0.1, 0.5, 0.7, M.battery), 0, 0.35, 0), at(box(w, 0.08, 0.8, M.steel), 0, 0.85, 0), at(box(w - 0.1, 0.5, 0.7, M.battery), 0, 0.93, 0)), 37.6, 0.8, CB.z + dz), 9, 0.5 + i * 0.05, 0.65 + i * 0.05, 'pop', { name: nm + ' (in battery room)' }));
+[['125V battery charger 1', M.scada], ['125V battery charger 2', M.scada], ['48V battery charger (telecom)', M.scada], ['125V DC distribution panel', M.panel], ['AC distribution panel (station service)', M.panel]].forEach(([nm, m], i) =>
+  reg(at(box(0.8, 2.1, 0.6, m), CB.x + 4 + i * 0.85, 0.8, CB.z + 5.5), 9, 0.65 + i * 0.03, 0.8 + i * 0.03, 'pop', { name: nm }));
+reg(at(box(30, 0.08, 20, M.gravel), -11, 0.3, 10), 9, 0.85, 1, 'rise', { name: 'Yard asphalt surfacing (IEEE 80)' });
+
+/* ---- Stage 10: protection, control, SCADA ---- */
+for (let i = 0; i < 16; i++) reg(at(box(0.8, 2.2, 0.8, i === 15 ? M.scada : M.panelDark), CB.x - 12.5 + i * 0.85, 0.8, CB.z + 2.2), 10, 0.05 + i * 0.025, 0.2 + i * 0.025, 'pop', { name: i === 15 ? 'SCADA / substation automation and RTU cabinet' : 'Relay and control panel' });
+reg(grp(at(box(GIS.w - 4, 0.12, 0.6, M.steel), GIS.x, 7, GIS.z + 5), at(box(0.6, 0.12, 12, M.steel), 6, 1.2, -9)), 10, 0.3, 0.55, 'pop', { name: 'Cable tray (control cables)' });
+reg(at(cyl(0.8, 0.25, M.white, 16), 44.5, 22, -12), 10, 0.8, 0.9, 'pop', { name: 'Microwave dish (telecom backup)' });
+
+/* ---- Stage 11: testing ---- */
+const van = grp(box(5, 2.2, 2.2, M.white), at(box(1.6, 1.6, 2.2, M.glass), 2.6, 0.2, 0), at(box(5.1, 0.25, 2.25, M.red), 0, 1.4, 0));
+van.userData.name = 'Test and commissioning van';
+reg(van, 11, 0, 1, 'show', { until: 11, fn: (p) => { const stops = [[-12, 19], [-5, -6], [30, 20]]; const k = Math.min(2, Math.floor(p * 3)); van.position.set(stops[k][0], 0.3, stops[k][1]); } });
+[[T1[0] + 4.5, T1[1] + 3.5], [-3, -10], [CB.x + 2, CB.z]].forEach(([x, z], i) => reg(at(grp(box(1, 0.8, 0.7, M.orange), at(box(0.6, 0.05, 0.4, M.black), 0, 0.8, 0)), x, i === 2 ? 0.8 : (i === 1 ? 0.9 : 0.9), z), 11, i * 0.3, i * 0.3 + 0.1, 'show', { until: 10 + i * 0.3 + 0.35, name: ['Transformer test set (ratio, winding resistance, SFRA)', 'HV AC resonant test set with partial discharge measurement (GIS)', 'Secondary injection test set (protection relays)'][i] }));
+for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; reg(at(cyl(0.06, 1.1, k % 2 ? M.white : M.red, 6), T1[0] + Math.cos(a) * 7, 0.3, T1[1] + Math.sin(a) * 6), 11, 0, 0.1, 'show', { until: 10.35, name: 'Test area barrier' }); }
+
+/* ---- Stage 12: line connection ---- */
+LINEX.forEach((x, i) => {
+  const tw = i < 2 ? -37 : -25, off = (i % 2 ? 2.5 : -2.5), g = new THREE.Group();
+  g.add(mergeMesh([...shedG([x, 15.6, -37.5], [x, 15.3, -39.4], 0.07, 0.16), ...shedG([x, 15.6, -36.5], [x, 15.3, -34.6], 0.07, 0.16)], M.glassIns));
+  g.add(wireMesh([x, 15.3, -34.6], [x, 11.05, -33], 0.5, 0.06, M.conductor));
+  g.add(wireMesh([x, 15.3, -39.4], [tw + off, 23.6, -81], 3.2, 0.06, M.conductor));
+  reg(g, 12, 0, 0.12, 'show', { name: '115kV overhead line circuit L' + (i + 1) + ' (tension insulator strings and conductor)', live: 0.2 });
+});
+
+/* ---------------- Labels ---------------- */
+const LABELS = [
+  { t: 'Site offices', p: [86, 6, 36], from: 1.45, to: 11.95 },
+  { t: 'Laydown yard', p: [75.5, 5, 50], from: 1.6, to: 11.95 },
+  { t: 'GIS building', p: [GIS.x, GIS.h + 3, GIS.z], from: 5.3 },
+  { t: 'Control building', p: [CB.x + 9, CB.h + 3.5, CB.z + 3], from: 5.6 },
+  { t: 'T1 · 67 MVA', p: [T1[0], 8.5, T1[1]], from: 7.4, live: 0.54 },
+  { t: 'T2 · 67 MVA', p: [T2[0], 8.5, T2[1]], from: 7.6, live: 0.68 },
+  { t: '115kV line gantry', p: [-30, 19, -37], from: 6.3, live: 0.2 },
+  { t: 'GIB', p: [-11, 6, 2], from: 7.7, live: 0.54 },
+  { t: '13.8kV switchgear building', p: [MS.x, MS.h + 3.5, MS.z], from: 5.75, live: 0.84 },
+  { t: 'Grounding grid', p: [40, 1.5, 38], from: 3.4, to: 4.9 },
+  { t: 'Boreholes', p: [-30, 6, -20], from: 0.45, to: 1.2 },
+  { t: 'Battery room', p: [37.5, 4.5, CB.z - 3.5], from: 5.85, to: 9 },
+  { t: 'Chargers', p: [CB.x + 5.7, 3.6, CB.z + 5.5], from: 8.7, to: 10 },
+  { t: 'Existing 115kV line', p: [-31, 29, -82], from: 0 }
+];
+const lblWrap = document.getElementById('labels');
+LABELS.forEach(L => { L.el = document.createElement('div'); L.el.className = 'lbl'; L.el.textContent = L.t; lblWrap.appendChild(L.el); L.v = new THREE.Vector3(...L.p); });
+
+/* ---------------- 2D plan ---------------- */
+const PLAN = [];
+const planSvg = [];
+function pAdd(tag, attrs, s, a, b, cls, name, live, draw) { PLAN.push({ tag, attrs, start: s - 1 + a, end: s - 1 + b, cls, name, live: live == null ? null : 11 + live, draw }); }
+function pR(x, z, w, d, s, a, b, cls, name, live) { pAdd('rect', { x: x - w / 2, y: z - d / 2, width: w, height: d }, s, a, b, cls, name, live); }
+function pL(pts, s, a, b, cls, name, live) { pAdd('polyline', { points: pts.map(q => q.join(',')).join(' ') }, s, a, b, cls, name, live, true); }
+function pC(x, z, r, s, a, b, cls, name, live) { pAdd('circle', { cx: x, cy: z, r }, s, a, b, cls, name, live); }
+pL([[-58, -44], [58, -44], [58, 44], [-58, 44], [-58, -44]], 1, 0.05, 0.3, 'k-survey', 'Surveyed boundary');
+pR(0, 0, 120, 92, 2, 0.1, 0.7, 'f-plat', 'Compacted platform');
+pL([[66, 26], [-40, 26]], 2, 0.6, 1, 'k-road', 'Access and internal road');
+trenches.forEach((t, i) => pL([[t[0], t[1]], [t[2], t[3]]], 3, 0.05 + i * 0.07, 0.3 + i * 0.07, 'k-trench', i === 8 ? 'Road crossing ducts' : i < 5 ? '13.8kV power cable trench' : 'Control cable trench'));
+pR(-11, 21.5, 4, 3, 3, 0.7, 0.9, 'f-civil', 'Oil separator pit');
+{ let k = 0; for (let x = -BX + 2; x <= BX - 2; x += 8) { pL([[x, -BZ + 2], [x, BZ - 2]], 4, 0.02 + k * 0.03, 0.25 + k * 0.03, 'k-earth', 'Grounding grid conductor'); k++; }
+  k = 0; for (let z = -BZ + 2; z <= BZ - 2; z += 8) { pL([[-BX + 2, z], [BX - 2, z]], 4, 0.35 + k * 0.035, 0.6 + k * 0.035, 'k-earth', 'Grounding grid conductor'); k++; } }
+pR(GIS.x, GIS.z, GIS.w + 2, GIS.d + 2, 5, 0.05, 0.4, 'f-civil', 'GIS building raft');
+pR(CB.x, CB.z, CB.w + 2, CB.d + 2, 5, 0.55, 0.85, 'f-civil', 'Control building slab');
+pR(MS.x, MS.z, MS.w + 2, MS.d + 2, 5, 0.65, 0.9, 'f-civil', '13.8kV building slab');
+[T1, T2].forEach(([x, z], i) => { pR(x, z, 11, 8, 5, 0.4 + i * 0.1, 0.6 + i * 0.1, 'k-bund', 'Oil containment bund'); pR(x, z, 8, 6, 5, 0.3 + i * 0.1, 0.5 + i * 0.1, 'f-civil', 'Transformer plinth'); });
+GX.forEach(x => pR(x, -37, 2.2, 2.2, 5, 0.6, 0.75, 'f-civil', 'Gantry footing'));
+pR(GIS.x, GIS.z, GIS.w, GIS.d, 6, 0, 0.6, 'f-bldg', 'GIS building');
+pR(CB.x, CB.z, CB.w, CB.d, 6, 0.4, 0.9, 'f-bldg', 'Control building');
+pR(MS.x, MS.z, MS.w, MS.d, 6, 0.5, 0.95, 'f-bldg', '13.8kV switchgear building');
+pL([[28, CB.z - 7], [28, CB.z + 7]], 6, 0.6, 0.85, 'k-wall', 'Control building internal wall'); pL([[28, CB.z], [34.5, CB.z]], 6, 0.6, 0.85, 'k-wall', 'Control building internal wall');
+pL([[34.5, CB.z - 7], [34.5, CB.z], [40, CB.z]], 6, 0.6, 0.85, 'k-wall', 'Battery room partition');
+pR(-11, 10, 0.6, 9, 7, 0.75, 0.95, 'f-civil', 'Firewall');
+pL([[-44, -37], [-16, -37]], 7, 0.3, 0.42, 'k-steel', '115kV gantry beam');
+GX.forEach(x => pR(x, -37, 1.5, 1.5, 7, 0.05, 0.3, 'f-civil', 'Gantry column'));
+[[-27, 18], [5, 18]].forEach(([x, z]) => pC(x, z, 1, 7, 0.6, 0.8, 'f-civil', 'Lightning shielding mast'));
+pf.forEach((g, i) => pL([[g[0], g[1]], [g[2], g[3]]], 7, 0.65 + i * 0.05, 0.85 + i * 0.05, 'k-fence', 'Perimeter fence'));
+[-23.2, -25].forEach((z, i) => pL([[-42, z], [-3, z]], 8, 0.05 + i * 0.05, 0.2 + i * 0.05, 'k-bus', '115kV GIS busbar ' + (i ? 'B' : 'A'), 0.36));
+BAYX.forEach((x, i) => pR(x, -20.4, 2.4, 9.6, 8, 0.05 + i * 0.05, 0.2 + i * 0.05, 'f-hv', BAYNAME[i], i < 4 ? (i === 0 ? 0.2 : 0.36) : (i === 4 ? 0.54 : i === 5 ? 0.68 : 0.36)));
+LINEX.forEach((x, i) => { const lv = i === 0 ? 0.2 : 0.36; pL([[x, -27.8], [x, -33]], 8, 0.45 + i * 0.03, 0.6 + i * 0.03, 'k-gib', 'GIB to line bushing L' + (i + 1), lv); pC(x, -33, 0.7, 8, 0.5 + i * 0.03, 0.62 + i * 0.03, 'f-hv', 'SF6/air bushing L' + (i + 1), lv); pC(x + 1.8, -33.8, 0.4, 8, 0.66, 0.78, 'f-hv', 'Surge arrester', lv); });
+TXROUTE.forEach((r, i) => pL(r.map(q => [q[0], q[2]]), 8, 0.74 + i * 0.06, 0.84 + i * 0.06, 'k-gib', 'GIB to transformer T' + (i + 1), i ? 0.68 : 0.54));
+[T1, T2].forEach(([x, z], i) => { pR(x, z, 6, 4, 8, 0.3 + i * 0.3, 0.42 + i * 0.3, 'f-hv', 'Power transformer T' + (i + 1) + ', 67 MVA', i ? 0.68 : 0.54); [-1, 1].forEach(sd => pR(x + sd * 3.9, z, 1.3, 3.6, 8, 0.3 + i * 0.3, 0.42 + i * 0.3, 'f-hv', 'Radiator bank', i ? 0.68 : 0.54)); });
+pR(MS.x, MS.z - 1.6, 13.2, 1.7, 9, 0.05, 0.48, 'f-mv', '13.8kV metal-enclosed switchgear (14 panels)', 0.84);
+[[CB.x - 8, CB.z + 11], [CB.x - 3, CB.z + 11]].forEach(([x, z], i) => pR(x, z, 2, 1.6, 9, 0.4 + i * 0.05, 0.55 + i * 0.05, 'f-mv', 'Station service transformer', 0.84));
+[-5.6, -3.6, -1.6].forEach((dz, i) => pR(37.6, CB.z + dz, i === 2 ? 1.6 : 2.6, 0.8, 9, 0.5 + i * 0.05, 0.65 + i * 0.05, 'f-aux', i === 2 ? '48V battery (telecom)' : '125V DC battery bank ' + (i + 1)));
+pR(CB.x + 5.7, CB.z + 5.5, 4.2, 0.6, 9, 0.65, 0.95, 'f-aux', 'Battery chargers and DC/AC distribution panels');
+pR(CB.x - 6.1, CB.z + 2.2, 13.6, 0.8, 10, 0.05, 0.45, 'f-aux', 'Relay, control and SCADA panels');
+pR(44, -12, 2.4, 2.4, 10, 0.55, 0.8, 'f-civil', 'Telecom tower');
+LINEX.forEach((x, i) => pL([[x, -33], [x, -37], [x + (i < 2 ? -0.5 : 0.5), -52]], 12, 0, 0.12, 'k-line', '115kV overhead line L' + (i + 1), 0.2));
+{
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '-66 -56 132 112'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  PLAN.forEach(it => {
+    const el = document.createElementNS(NS, it.tag);
+    Object.entries(it.attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    if (it.draw) el.setAttribute('pathLength', '1');
+    el.setAttribute('class', 'pl ' + it.cls);
+    const t = document.createElementNS(NS, 'title'); t.textContent = it.name; el.appendChild(t);
+    svg.appendChild(el); it.el = el;
+  });
+  const txt = (x, y, str, cls, anchor) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('class', 'pt' + (cls ? ' ' + cls : '')); e.setAttribute('text-anchor', anchor || 'middle'); e.textContent = str; svg.appendChild(e); };
+  txt(GIS.x, GIS.z + GIS.d / 2 - 1.4, 'GIS building · 115kV double busbar');
+  txt(CB.x, CB.z + CB.d / 2 + 3.2, 'Control building');
+  txt(37.2, CB.z - 7.6, 'Battery room', 'sm');
+  txt(T1[0], T1[1] + 6, 'T1'); txt(T2[0], T2[1] + 6, 'T2');
+  txt(-30, -38.8, '115kV line gantry'); txt(-30, -48.5, 'To 115kV overhead lines L1 to L4', 'sm');
+  txt(MS.x, MS.z - MS.d / 2 - 1, '13.8kV switchgear building'); txt(19, CB.z + 1, 'Relay & control room', 'sm'); txt(31.2, CB.z - 2, 'Telecom', 'sm'); txt(34, CB.z + 9, 'DC & AC auxiliaries', 'sm');
+  txt(-11, 0.6, 'GIB', 'sm');
+  txt(30, 29.6, 'Access road', 'sm'); txt(63, 22.2, 'Gate', 'sm');
+  // north arrow and scale bar
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = '<path class="pdim" d="M-60 -44 L-58 -49 L-56 -44 L-58 -45.5 Z" style="fill:var(--fg-2)"/><text class="pt" x="-58" y="-50.2" text-anchor="middle">N</text>' +
+    '<path class="pdim" d="M36 50 h20 M36 49 v2 M46 49.4 v1.2 M56 49 v2"/><text class="pt sm" x="36" y="53.4">0</text><text class="pt sm" x="46" y="53.4" text-anchor="middle">10</text><text class="pt sm" x="56" y="53.4" text-anchor="end">20 m</text>';
+  svg.appendChild(g);
+  const wrap = document.getElementById('plan2d');
+  wrap.appendChild(svg);
+  wrap.insertAdjacentHTML('beforeend', '<div class="view-head"><b>AKESHMA 115kV/13.8kV S/S · SITE PLAN</b> · construction status <span id="planWk"></span></div><div class="legend"><span><i class="k-future"></i>Designed, not built</span><span><i class="k-wip"></i>Under construction</span><span><i class="k-done"></i>Complete</span><span><i class="k-live"></i>Energized</span></div>');
+}
+function updatePlan(t) {
+  PLAN.forEach(it => {
+    const p = (t - it.start) / Math.max(0.0001, it.end - it.start);
+    const st = p <= 0 ? 'future' : p < 1 ? 'wip' : 'done';
+    const live = it.live != null && t >= it.live;
+    const c = 'pl ' + it.cls + ' ' + st + (live ? ' live' : '');
+    if (it.el.getAttribute('class') !== c) it.el.setAttribute('class', c);
+    if (it.draw) it.el.style.strokeDasharray = st === 'wip' ? (Math.max(0.001, p) + ' 1') : '';
+  });
+}
+
+/* ---------------- Single-line diagram ---------------- */
+const SLDX = { L: [110, 210, 310, 410], BC: 520, T: [640, 790] };
+const LIVE_AT = k => 11 + k;
+function sx(o, inner) { return '<g class="sx" data-i="' + o.i + '" data-t="' + o.t + '" data-l="' + (o.l == null ? 99 : o.l) + '"' + (o.sw ? ' data-sw="1"' : '') + '><title>' + o.n + '</title>' + inner + '</g>'; }
+const brk = (x, y, o) => sx(Object.assign({ sw: 1 }, o), '<rect class="brk" x="' + (x - 8) + '" y="' + (y - 8) + '" width="16" height="16"/>');
+const ds = (x, y, o) => sx(Object.assign({ sw: 1 }, o), '<line x1="' + x + '" y1="' + (y - 9) + '" x2="' + x + '" y2="' + (y - 5) + '"/><line x1="' + x + '" y1="' + (y + 5) + '" x2="' + x + '" y2="' + (y + 9) + '"/><line class="op" x1="' + x + '" y1="' + (y + 5) + '" x2="' + (x - 8) + '" y2="' + (y - 6) + '"/><line class="cl" x1="' + x + '" y1="' + (y + 5) + '" x2="' + x + '" y2="' + (y - 5) + '"/>');
+const ct = (x, y, o) => sx(o, '<circle cx="' + x + '" cy="' + y + '" r="7"/>');
+const wire = (pts, o, cls) => sx(o, '<polyline' + (cls ? ' class="' + cls + '"' : '') + ' points="' + pts.map(q => q.join(',')).join(' ') + '"/>');
+function buildSLD() {
+  let h = '';
+  const HV = { t: 10.3 };
+  // busbars
+  h += wire([[60, 230], [830, 230]], { i: 7.08, t: 10.3, l: LIVE_AT(0.36), n: '115kV busbar A' }, 'bus');
+  h += wire([[60, 260], [830, 260]], { i: 7.13, t: 10.3, l: LIVE_AT(0.36), n: '115kV busbar B' }, 'bus');
+  // line bays
+  SLDX.L.forEach((x, k) => {
+    const bi = 7.1 + k * 0.05, lv = LIVE_AT(k === 0 ? 0.2 : 0.36), nm = 'Line bay L' + (k + 1), onA = k % 2 === 0;
+    h += wire([[x, 18], [x, 46]], { i: 11.06, t: 11.06, l: LIVE_AT(0.2) + (k ? 0.16 : 0), n: '115kV overhead line L' + (k + 1) }) ;
+    h += sx({ i: 11.06, t: 11.06, l: LIVE_AT(0.2) + (k ? 0.16 : 0), n: 'Line L' + (k + 1) }, '<path d="M' + (x - 6) + ' 26 L' + x + ' 16 L' + (x + 6) + ' 26"/>');
+    h += wire([[x, 46], [x, 61]], { i: bi + 0.1, t: 10.3, l: lv, n: nm + ' GIB and bushing' });
+    h += ds(x, 70, { i: bi, t: 10.3, l: lv, n: nm + ' line disconnector' });
+    h += wire([[x, 79], [x, 132]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += ct(x, 108, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers' });
+    h += brk(x, 140, { i: bi, t: 10.3, l: lv, n: nm + ' circuit breaker' });
+    h += wire([[x, 148], [x, 196], [x - 14, 196], [x - 14, 205]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += wire([[x, 196], [x + 14, 196], [x + 14, 236]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += ds(x - 14, 214, { i: bi, t: 10.3, l: onA ? lv : null, n: nm + ' bus A disconnector' });
+    h += wire([[x - 14, 223], [x - 14, 230]], { i: bi, t: 10.3, l: LIVE_AT(0.36), n: nm });
+    h += ds(x + 14, 245, { i: bi, t: 10.3, l: onA ? null : lv, n: nm + ' bus B disconnector' });
+    h += wire([[x + 14, 254], [x + 14, 260]], { i: bi, t: 10.3, l: LIVE_AT(0.36), n: nm });
+  });
+  // bus coupler
+  { const x = SLDX.BC, bi = 7.4, lv = LIVE_AT(0.36), o = { i: bi, t: 10.3, l: lv, n: 'Bus coupler' };
+    h += wire([[x - 18, 230], [x - 18, 222]], o); h += ds(x - 18, 213, o); h += wire([[x - 18, 204], [x - 18, 180], [x - 8, 180]], o);
+    h += brk(x, 180, Object.assign({}, o, { n: 'Bus coupler circuit breaker' })); h += wire([[x + 8, 180], [x + 18, 180], [x + 18, 236]], o); h += ds(x + 18, 245, o); h += wire([[x + 18, 254], [x + 18, 260]], o); }
+  // transformer bays
+  SLDX.T.forEach((x, k) => {
+    const bi = 7.35 + k * 0.05, lv = LIVE_AT(k ? 0.68 : 0.54), nm = 'Transformer bay T' + (k + 1), ti = k ? 7.72 : 7.42;
+    h += wire([[x - 14, 230], [x - 14, 236]], { i: bi, t: 10.3, l: LIVE_AT(0.36), n: nm });
+    h += ds(x - 14, 245, { i: bi, t: 10.3, l: k ? null : lv, n: nm + ' bus A disconnector' });
+    h += wire([[x - 14, 254], [x - 14, 290], [x, 290]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += wire([[x + 14, 260], [x + 14, 266]], { i: bi, t: 10.3, l: LIVE_AT(0.36), n: nm });
+    h += ds(x + 14, 275, { i: bi, t: 10.3, l: k ? lv : null, n: nm + ' bus B disconnector' });
+    h += wire([[x + 14, 284], [x + 14, 290], [x, 290]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += wire([[x, 290], [x, 312]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += brk(x, 320, { i: bi, t: 10.3, l: lv, n: nm + ' circuit breaker' });
+    h += wire([[x, 328], [x, 366]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += ct(x, 346, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers' });
+    h += sx({ i: 7.8 + k * 0.06, t: 10.35, l: lv, n: 'Gas-insulated busbar (GIB) to T' + (k + 1) }, '<line x1="' + (x - 3) + '" y1="366" x2="' + (x - 3) + '" y2="392"/><line x1="' + (x + 3) + '" y1="366" x2="' + (x + 3) + '" y2="392"/>');
+    h += sx({ i: ti, t: 10.2, l: lv, n: 'Power transformer T' + (k + 1) + ', 67 MVA, 115/13.8kV' }, '<circle cx="' + x + '" cy="410" r="18"/><circle cx="' + x + '" cy="434" r="18"/>');
+    h += wire([[x, 452], [x, 472]], { i: 8.12, t: 10.6, l: LIVE_AT(k ? 0.68 : 0.54), n: '13.8kV cables T' + (k + 1) });
+    h += brk(x, 480, { i: 8.15, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV incomer breaker T' + (k + 1) });
+    h += wire([[x, 488], [x, 510]], { i: 8.15, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV incomer T' + (k + 1) });
+  });
+  // MV busbars, bus section, feeders
+  h += wire([[570, 510], [712, 510]], { i: 8.1, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV busbar section 1' }, 'bus');
+  h += wire([[728, 510], [900, 510]], { i: 8.12, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV busbar section 2' }, 'bus');
+  h += brk(720, 510, { i: 8.14, t: 10.6, l: null, n: '13.8kV bus section breaker (normally open)' });
+  [[590, 'SST1'], [612, 'F1'], [664, 'F2'], [690, 'F3'], [750, 'F4'], [818, 'F5'], [844, 'F6'], [880, 'SST2']].forEach(([x, nmx], k) => {
+    const sst = nmx.startsWith('SST'), lv = sst ? LIVE_AT(0.84) : LIVE_AT(0.97), o = { i: 8.2 + k * 0.02, t: 10.6, l: lv, n: sst ? 'Station service transformer feeder' : '13.8kV feeder ' + nmx };
+    if (x === 640 || x === 790) return;
+    h += wire([[x, 510], [x, 528]], o); h += brk(x, 536, o); h += wire([[x, 544], [x, 562]], o);
+    h += sst ? sx(Object.assign({}, o, { i: 8.45 }), '<circle cx="' + x + '" cy="569" r="7"/><circle cx="' + x + '" cy="579" r="7"/>') : sx(o, '<path d="M' + (x - 5) + ' 562 L' + x + ' 572 L' + (x + 5) + ' 562"/>');
+  });
+  // labels
+  const T = (x, y, s, c, a) => '<text class="sl-t' + (c ? ' ' + c : '') + '" x="' + x + '" y="' + y + '"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + s + '</text>';
+  let lb = '';
+  SLDX.L.forEach((x, k) => { lb += T(x + 10, 24, 'L' + (k + 1), 'b'); });
+  lb += T(60, 222, '115kV BUS A', 'm') + T(60, 276, '115kV BUS B', 'm') + T(SLDX.BC, 168, 'BUS COUPLER', 'm', 'middle') + T(SLDX.BC, 200, 'N.C.', 'm', 'middle');
+  SLDX.T.forEach((x, k) => { lb += T(x + 26, 418, 'T' + (k + 1), 'b') + T(x + 26, 434, '67 MVA', 'm') + T(x + 26, 448, '115/13.8kV', 'm') + T(x + 10, 384, 'GIB', 'm'); });
+  lb += T(570, 502, '13.8kV SWITCHGEAR · SECTION 1', 'm') + T(900, 502, 'SECTION 2', 'm', 'end') + T(720, 530, 'N.O.', 'm', 'middle');
+  [[590, 'SST1'], [612, 'F1'], [664, 'F2'], [690, 'F3'], [750, 'F4'], [818, 'F5'], [844, 'F6'], [880, 'SST2']].forEach(([x, n]) => { lb += T(x, 600, n, 'm', 'middle'); });
+  const wrap = document.getElementById('sld');
+  wrap.innerHTML = '<svg viewBox="30 -24 900 639" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Single-line diagram of the 115/13.8kV substation">' + h + lb + '</svg>' +
+    '<div class="view-head"><b>AKESHMA 115kV/13.8kV S/S · SWITCHING SINGLE-LINE DIAGRAM</b> · 3-phase · 60 Hz</div>' + '<div class="sld-note">Laid out to common drawing practice (IEC 61082): higher voltage at top, power circuits drawn heavy, tie breakers marked N.O./N.C. A full drawing also shows ratings (A, kA/s), vector groups, neutral earthing, conductor sizes, far-end substation names and IEC 81346 equipment numbers, and has a separate relaying and metering diagram.</div>' +
+    '<div class="legend"><span><i class="k-future"></i>Not installed</span><span><i class="k-built"></i>Installed</span><span><i class="k-tested"></i>Tested</span><span><i class="k-live"></i>Energized</span><span><i class="k-open"></i>Open</span><span><i class="k-closed"></i>Closed</span></div>';
+  return [...wrap.querySelectorAll('.sx')].map(el => ({ el, i: +el.dataset.i, t: +el.dataset.t, l: +el.dataset.l, sw: !!el.dataset.sw }));
+}
+const SLDEL = buildSLD();
+function updateSLD(t) {
+  SLDEL.forEach(e => {
+    const st = t < e.i ? '' : t >= e.l ? 'live' : t >= e.t ? 'tested' : 'built';
+    const c = 'sx ' + st + (e.sw && t >= e.l ? ' closed' : '');
+    if (e.el.getAttribute('class') !== c) e.el.setAttribute('class', c);
+  });
+}
+
+/* ---------------- State ---------------- */
+let T = 7.45, playing = false, speedIdx = 0, showLabels = true, seeInside = true, showGrid = true;
+const SPEEDS = [1, 2, 4];
+const SEC_PER_STAGE = 6;
+const scrub = document.getElementById('scrub');
+const segsEl = document.getElementById('segs');
+STAGES.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'seg' + (i === 11 ? ' s12' : '');
+  b.innerHTML = '<div class="fill"></div><span class="n">' + String(i + 1).padStart(2, '0') + '<i> · wk ' + s.wk[0] + '</i></span><span class="t">' + s.short + '</span>';
+  b.setAttribute('aria-label', 'Stage ' + (i + 1) + ': ' + s.title);
+  b.addEventListener('click', () => { setT(i + 0.999); playing = false; syncPlay(); });
+  segsEl.appendChild(b);
+});
+const segBtns = [...segsEl.children];
+
+function stageOf(t) { return Math.min(11, Math.floor(t)); }
+
+function applyObjects(t) {
+  for (const r of OBJ) {
+    const span = Math.max(0.0001, r.end - r.start);
+    const p = Math.min(1, Math.max(0, (t - r.start) / span));
+    const vis = t >= r.start && (r.until == null || t < r.until);
+    r.o.visible = vis && (p > 0 || r.anim === 'show');
+    if (!r.o.visible) continue;
+    const e = ease(p);
+    r.o.scale.copy(r.scale); r.o.position.copy(r.base);
+    if (r.anim === 'rise') r.o.scale.y = Math.max(0.001, e) * r.scale.y;
+    else if (r.anim === 'drop') r.o.position.y = r.base.y + (1 - e) * r.dropH;
+    else if (r.anim === 'pop') r.o.scale.setScalar(Math.max(0.001, e));
+    else if (r.anim === 'ext') r.o.scale.x = Math.max(0.001, e);
+    else if (r.anim === 'show' && !r.fn) r.o.visible = p > 0 || t >= r.end;
+    if (r.fn) r.fn(p, t);
+    if (r.cure) { const wm = p < 1 ? M.wet : M.concrete; r.o.traverse(m => { if (m.isMesh) m.material = wm; }); }
+  }
+  if (!crane.visible) { hookLine.visible = hookBlock.visible = slings.visible = false; }
+  if (typeof tour !== 'undefined' && tour) ROOFS.forEach(r => { r.visible = false; });
+  gridObjs.forEach(o => { if (!showGrid) o.visible = false; });
+  M.copper.opacity = t > 4.6 ? 0.55 : 1;
+  M.copper.transparent = true;
+}
+
+// Prepare live materials (clone per object so glow is independent)
+const LIVE_C = new THREE.Color(0xff7a1a);
+LIVE.forEach(L => L.o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); L.mats.push(m.material); } }));
+function applyLive(t, clock) {
+  const pulse = 0.45 + 0.25 * Math.sin(clock * 3);
+  LIVE.forEach(L => { const on = t >= L.at; L.mats.forEach(m => { m.emissive.copy(on ? LIVE_C : new THREE.Color(0)); m.emissiveIntensity = on ? pulse : 0; }); });
+}
+
+function setInside() { [M.wall, M.roof].forEach(m => { m.opacity = seeInside ? 0.3 : 1; m.transparent = seeInside; m.depthWrite = !seeInside; m.needsUpdate = true; }); }
+setInside();
+
+/* ---------------- Panel ---------------- */
+const panel = document.getElementById('panel');
+let lastPanelKey = '';
+function weekAt(t) { const i = stageOf(t), s = STAGES[i], f = Math.min(1, t - i); return Math.round(s.wk[0] + (s.wk[1] - s.wk[0]) * f); }
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function testState(e, t) { return t < e.win[0] ? 'wait' : t < e.win[1] ? 'run' : 'ok'; }
+function renderPanel(t) {
+  const i = stageOf(t), s = STAGES[i];
+  const f = t - i;
+  const doneSteps = i === 11 ? ENERGIZE.filter(e => f >= e[0]).length : -1;
+  const tsig = i === 10 ? TEST_ORDER.map(e => testState(e, t)).join('') : '';
+  const key = i + ':' + doneSteps + ':' + tsig;
+  if (key === lastPanelKey) return;
+  lastPanelKey = key;
+  const openSet = new Set([...panel.querySelectorAll('details[open]')].map(d => d.dataset.k));
+  let h = '<div class="eyebrow">STAGE ' + String(i + 1).padStart(2, '0') + ' OF 12 · WEEKS ' + s.wk[0] + '–' + s.wk[1] + '</div>';
+  h += '<h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>';
+  if (i === 11) {
+    h += '<h3>Switching programme · step ' + Math.max(1, doneSteps) + ' of ' + ENERGIZE.length + '</h3><div class="step-nav"><button class="mini-btn" data-step="prev">Previous step</button><button class="mini-btn" data-step="next">Next step</button></div>';
+    h += '<ol class="seq steps">' + ENERGIZE.map((e, k) => '<li data-step="' + k + '" class="' + (k < doneSteps ? 'done' : '') + (k === doneSteps - 1 ? ' cur' : '') + '"><div><b>' + esc(e[1]) + '</b><span>' + esc(e[2]) + '</span></div></li>').join('') + '</ol>';
+  } else if (i === 10) {
+    h += '<h3>Test programme</h3><p style="font-size:12.5px;color:var(--fg-2)">Each item is tested on its own, then as part of the scheme. Press play or drag through stage 11 to see the order. Open an item for its test steps.</p>';
+    h += TEST_ORDER.map(e => { const st = testState(e, t); return '<details class="tp" data-k="' + e.key + '"' + (openSet.has(e.key) ? ' open' : '') + '><summary><span class="nm">' + esc(e.title) + '</span><span class="st-chip ' + (st === 'run' ? 'run' : st === 'ok' ? 'ok' : '') + '">' + (st === 'run' ? 'Testing' : st === 'ok' ? 'Passed' : 'Not started') + '</span></summary><div class="body"><div class="meta">' + esc(e.role) + '</div><ol>' + e.tests.map(x => '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>').join('') + '</ol><div class="meta">Reference: ' + esc(e.std) + '</div><button class="mini-btn" data-fly="' + e.key + '">Show in 3D</button></div></details>'; }).join('');
+  } else {
+    h += '<h3>Key activities</h3><ul>' + s.acts.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>';
+  }
+  h += '<h3>Standards</h3><div class="std">' + s.std.map(d => '<div class="std-row"><span class="std-code">' + esc(d[0]) + '</span><span class="std-note">' + esc(d[1]) + '</span><span class="badge ' + d[2] + '">' + (d[2] === 'ok' ? OK : CHK) + '</span></div>').join('') + '</div>';
+  h += '<h3>Hold point</h3><div class="hold"><b>Do not proceed until</b>' + esc(s.hold) + '</div>';
+  h += '<div class="foot-note">Click any item in the 3D view to see its role, ratings and tests. Educational simulator: values are typical figures based on IEC/IEEE practice, not a utility specification. A real project follows its own specification and approved test procedures. Weeks are illustrative.</div>';
+  panel.innerHTML = h;
+  const cu = i === 11 && panel.querySelector('.steps li.cur');
+  if (cu && window.innerWidth > 860) panel.scrollTop = Math.max(0, cu.offsetTop - panel.clientHeight / 2);
+}
+panel.addEventListener('click', e => {
+  const st = e.target.closest('[data-step]'), fl = e.target.closest('[data-fly]');
+  if (st) {
+    const v = st.dataset.step, cur = ENERGIZE.filter(x => T - 11 >= x[0]).length - 1;
+    const k = v === 'prev' ? Math.max(0, cur - 1) : v === 'next' ? Math.min(ENERGIZE.length - 1, cur + 1) : +v;
+    playing = false; syncPlay(); setT(11 + ENERGIZE[k][0] + 0.001);
+  } else if (fl) {
+    const o = findObj(EQUIP_OBJ[fl.dataset.fly]);
+    if (o) { if (MODE !== '3d' && MODE !== 'split') document.querySelector('[data-mode="3d"]').click(); flyTo(o); }
+  }
+});
+
+function renderChrome(t) {
+  const i = stageOf(t);
+  segBtns.forEach((b, k) => { b.classList.toggle('cur', k === i); b.firstChild.style.width = (Math.min(1, Math.max(0, t - k)) * 100) + '%'; });
+  const wk = weekAt(t);
+  document.getElementById('stampWk').textContent = 'Week ' + wk;
+  const live = i === 11 && t - 11 >= 0.2;
+  document.getElementById('stampSt').textContent = (live ? 'Energized · ' : 'Stage ' + (i + 1) + ' · ') + STAGES[i].short;
+  document.getElementById('stamp').classList.toggle('live', live);
+  if (document.activeElement !== scrub) scrub.value = t;
+}
+
+let MODE = '3d';
+function setT(t) { T = Math.min(12, Math.max(0, t)); applyObjects(T); renderPanel(T); renderChrome(T); if (MODE === 'plan') updatePlan(T); if (MODE === 'sld' || MODE === 'split') updateSLD(T); }
+
+/* ---------------- Controls ---------------- */
+const playBtn = document.getElementById('btnPlay');
+function syncPlay() {
+  playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  document.getElementById('playIcon').innerHTML = playing ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>';
+}
+playBtn.addEventListener('click', () => { if (!playing && T >= 12) setT(0); playing = !playing; syncPlay(); });
+document.getElementById('btnRestart').addEventListener('click', () => { setT(0); playing = true; syncPlay(); });
+document.getElementById('btnPrev').addEventListener('click', () => { const i = stageOf(T); setT(i > 0 ? i - 1 + 0.999 : 0); playing = false; syncPlay(); });
+document.getElementById('btnNext').addEventListener('click', () => { const i = stageOf(T); setT(Math.min(12, (T - i >= 0.998 ? i + 1 : i) + 0.999)); playing = false; syncPlay(); });
+document.getElementById('btnSpeed').addEventListener('click', e => { speedIdx = (speedIdx + 1) % SPEEDS.length; e.currentTarget.textContent = SPEEDS[speedIdx] + '×'; });
+scrub.addEventListener('input', () => { setT(parseFloat(scrub.value)); playing = false; syncPlay(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.key !== ' ') return;
+  if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
+  else if (e.key === 'ArrowRight') document.getElementById('btnNext').click();
+  else if (e.key === 'ArrowLeft') document.getElementById('btnPrev').click();
+});
+function toggle(id, fn) { const b = document.getElementById(id); b.addEventListener('click', () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); fn(v); }); }
+toggle('tgLabels', v => { showLabels = v; });
+toggle('tgInside', v => { seeInside = v; setInside(); });
+toggle('tgGrid', v => { showGrid = v; applyObjects(T); });
+
+const CAMS = {
+  overview: [[108, 92, 122], [18, 0, 14]],
+  site: [[128, 34, 84], [84, 2, 43]],
+  plan: [[-2, 165, 0.1], [-2, 0, 0]],
+  gis: [[-6, 26, 6], [-22, 3, -22]],
+  tx: [[-6, 16, 36], [-11, 3, 8]],
+  ctrl: [[50, 24, 36], [27, 1, 4]]
+};
+let camAnim = null;
+function goCam(k, instant) {
+  const [p, tg] = CAMS[k];
+  document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cam === k)));
+  if (instant) { camera.position.set(...p); controls.target.set(...tg); controls.update(); return; }
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...tg), s: performance.now() };
+}
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+goCam('overview', true);
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  const prevMode = MODE;
+  MODE = b.dataset.mode;
+  if (prevMode === 'cut' && MODE !== 'cut') cutLeave();
+  if (MODE === 'cut' && prevMode !== 'cut') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } cutEnter(); }
+  document.getElementById('scene').dataset.mode = MODE;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('camGroup').hidden = MODE === 'plan' || MODE === 'sld' || MODE === 'cut';
+  setT(T); resize();
+}));
+
+/* ---------------- Guided interior tours ---------------- */
+const TOURS = {
+  gis: { title: 'GIS hall tour', stops: [
+    { h: 'The 115kV GIS hall', d: 'Seven SF6 gas-insulated bays on a double busbar: four line bays (L1 to L4), two transformer bays (T1, T2) and a bus coupler. Everything live is sealed inside earthed metal enclosures, which is why a 115kV switchyard fits in a hall about 44 m long.', r: 'IEC 62271-203', p: [-20, 40, 16], tg: [-20, 2, -20], hl: null },
+    { h: 'Circuit breaker', d: 'The tall vertical module in each bay is the SF6 circuit breaker. The blue box in front is its spring operating mechanism. The breaker interrupts fault current and is tripped by the protection relays in the control building.', r: 'IEC 62271-203; site timing and contact resistance tests', p: [-33.5, 5.5, -11.5], tg: [-38.5, 2.4, -18.8], hl: 'Line bay L1' },
+    { h: 'Double busbar and busbar disconnectors', d: 'The two long horizontal enclosures are busbar A and busbar B. Each bay connects to either bus through its own disconnector (the short vertical modules on the busbars). This lets a bus be taken out for maintenance without losing supply.', r: 'IEC 61936-1 (busbar scheme, to confirm)', p: [-25, 9.5, -15], tg: [-30, 3.2, -24.2], hl: '115kV GIS busbar A' },
+    { h: 'Line bay: earthing switch, VT and exit to the line', d: 'Above the breaker, the outgoing enclosure carries the current transformers, a fast earthing switch and the voltage transformer (the tall module). It then leaves through the north wall as GIB to the outdoor SF6/air bushing and the overhead line.', r: 'IEC 62271-203; IEC 60099-4 surge arresters outside', p: [-22, 8, -13], tg: [-27.5, 4.6, -22], hl: 'Line bay L3' },
+    { h: 'Local control cubicle (LCC)', d: 'Each bay has its own cubicle at the front with a mimic diagram, local control switches, gas density alarms and the bay interlocking. Operators normally control from SCADA; the LCC is for local operation and maintenance.', r: 'IEC 61439 (control panels)', p: [-31.5, 3.2, -9.5], tg: [-33, 1.4, -15.2], hl: 'Line bay L2' },
+    { h: 'Transformer bay and GIB exit', d: 'The transformer bays leave through the south wall. Gas-insulated busbar (GIB) carries the 115kV connection on steel supports straight to the transformer, with no exposed conductors in the yard.', r: 'IEC 60076 transformer; IEC 62271-203', p: [-6, 7, -4], tg: [-14, 4.6, -12], hl: 'Transformer bay T1' },
+    { h: 'Gas monitoring and partial discharge sensors', d: 'Every gas compartment has a density monitor (the small white dials) that alarms before pressure drops too far. Small UHF sensors on the flanges pick up partial discharge for on-line condition monitoring.', r: 'IEC TS 62478 (on-line UHF partial discharge monitoring)', p: [-19.5, 3.6, -13.5], tg: [-22, 2.2, -18.8], hl: 'Line bay L4' },
+    { h: 'Hall services and safety', d: 'An overhead travelling crane lifts modules during assembly and maintenance. SF6 is heavier than air, so exhaust fans and gas detectors sit at floor level. A copper earthing bar runs round the hall, and a marked walkway leads to the exits.', r: 'ASHRAE (HVAC); NFPA 72 / NFPA 10 (fire); EN 50110-1 (safety)', p: [3, 10, -15], tg: [-24, 5, -21], hl: 'GIS hall overhead travelling crane' }
+  ] },
+  ctrl: { title: 'Control building tour', stops: [
+    { h: 'The control building', d: 'The control building is the brain of the substation. The large room holds the protection and control panels and the operator desk. Next to it are the telecom room, the DC and AC auxiliary room, and a separate battery room.', r: 'IEC 61936-1 (buildings); ASHRAE (HVAC)', p: [27, 38, 36], tg: [25, 1, 3], hl: null },
+    { h: 'Protection and control panels', d: 'One row of relay panels covers every bay: line distance protection, transformer differential, busbar protection and breaker failure. Control cables arrive from the GIS hall and the 13.8kV building through the floor trench in front.', r: 'IEC 61439 (relay and control panels); site secondary injection tests', p: [17, 4.8, 15], tg: [19, 1.4, 7.2], hl: 'Relay and control panel' },
+    { h: 'Substation automation and RTU', d: 'The green cabinet holds the substation automation servers and the RTU. It gathers every alarm, measurement and breaker position and sends them to the grid control centre over the telecom link.', r: 'IEC 60870-5-104 (SCADA with SAS); IEC 61850 (points list); IEC 62053 (metering)', p: [27.5, 4, 13], tg: [25.3, 1.4, 7.2], hl: 'SCADA' },
+    { h: 'Operator HMI desk', d: 'The local workstation shows the single-line diagram, alarms and measurements, and lets an operator switch the substation locally if the control centre link is lost.', r: 'Substation automation (part of the SCADA scope)', p: [13, 4, 18], tg: [16, 1.2, 13.6], hl: 'Operator HMI desk' },
+    { h: 'Telecom room', d: 'The telecom room carries the link to the control centre: an SDH multiplexer, teleprotection equipment for the line protection signals, the fibre patch panel and a 48V rectifier.', r: 'ITU-T G.826 (communications equipment commissioning)', p: [31, 5, -6.5], tg: [30.6, 1.2, -0.2], hl: 'Telecom multiplexer' },
+    { h: 'Battery room', d: 'Two 125V Ni-Cd battery banks and a 48V telecom bank keep the protection, breaker tripping and SCADA working even if all AC supply is lost. The room is walled off and has its own exhaust fan.', r: 'IEC 60623 (Ni-Cd battery); IEEE 1106 (battery installation); IEC 62485 (exhaust fans)', p: [37.5, 6.5, -7], tg: [37.6, 1.1, 1.4], hl: '125V DC Ni-Cd battery bank 1' },
+    { h: 'Chargers and DC/AC distribution', d: 'Each battery bank has its own charger. The DC distribution panel feeds the relays and breaker trip coils, and the AC distribution panel takes power from the station service transformers.', r: 'IEEE 1115 (chargers); IEC 61439-2 (auxiliary AC/DC panels)', p: [31, 4.2, 17], tg: [30.7, 1.4, 10.5], hl: '125V battery charger 1' },
+    { h: 'Fire and safety', d: 'A fire alarm panel watches detectors in every room, and extinguishers sit near each door. HVAC units on the roof keep the relay and telecom equipment cool in summer heat.', r: 'NFPA 72 / NFPA 10 (fire); ASHRAE (HVAC); EN 50110-1 (safety)', p: [13, 5, 17], tg: [11.2, 2, 11.6], hl: 'Fire alarm' }
+  ] },
+  mv: { title: '13.8kV building tour', stops: [
+    { h: 'The 13.8kV switchgear building', d: 'A separate building holds the 14-panel 13.8kV metal-enclosed switchgear in two sections. Each transformer feeds its own section, and the sections can be joined by the bus section breaker.', r: 'IEC 62271-200 (metal-enclosed switchgear 11 to 34.5kV)', p: [23, 22, 9], tg: [23, 1, -10], hl: null },
+    { h: 'Incomers from the transformers', d: 'The two end panels are the incomers. 13.8kV cables come from each transformer through the trench and up into the cable compartment. The incomer breaker connects the transformer to its busbar section.', r: 'IEC 62271-200; IEC 60502-2 and IEC 60502-2 (cables)', p: [14, 3.6, -4], tg: [16.2, 1.5, -11.6], hl: '13.8kV switchgear panel: Incomer from T1' },
+    { h: 'Feeder panels', d: 'Six outgoing feeders supply the 13.8kV distribution network. Each panel has a withdrawable vacuum circuit breaker, a protection relay in the top compartment and an indication mimic on the door.', r: 'IEC 62271-200; IEC 61439 (relays)', p: [19, 3.6, -4], tg: [18.5, 1.5, -11.6], hl: '13.8kV switchgear panel: Feeder F1' },
+    { h: 'Bus section and bus riser', d: 'In the middle, the bus section breaker can join the two sections if one transformer is out of service. It normally stays open, so a fault on one section does not take down the other.', r: 'IEC 62271-200', p: [23, 3.6, -4], tg: [22.9, 1.5, -11.6], hl: '13.8kV switchgear panel: Bus section' },
+    { h: 'Voltage transformers and metering', d: 'Each section has a VT and metering panel for voltage measurement, energy metering and the voltage inputs to protection.', r: 'IEC 62053 (metering devices)', p: [26, 3.6, -4], tg: [21.4, 1.5, -11.6], hl: '13.8kV switchgear panel: VT and metering, section 1' },
+    { h: 'Station service feeders', d: 'Two panels feed the station service transformers outside, which supply the substation\'s own AC loads: lighting, HVAC, battery chargers and motor drives.', r: 'IEC 61439-2 (auxiliary AC panels)', p: [24, 3.6, -4], tg: [19.8, 1.5, -11.6], hl: '13.8kV switchgear panel: Station service transformer SST1 feeder' },
+    { h: 'Operating aisle and safety', d: 'An insulating rubber mat runs along the front of the panels. The breaker service trolley and earthing truck are kept in the room, and exhaust fans and extinguishers are provided.', r: 'EN 50110-1 (safety); NFPA 10 (extinguishers)', p: [33, 4, -3], tg: [26, 1, -9.5], hl: 'Breaker service trolley' }
+  ] }
+};
+const tourEl = document.getElementById('tour');
+const hlBox = new THREE.BoxHelper(undefined, 0x12a374); hlBox.material.depthTest = false; hlBox.renderOrder = 10; hlBox.visible = false; scene.add(hlBox);
+var tour = null;
+function findObj(name) { const r = OBJ.find(r => r.name && r.name.startsWith(name)); return r ? r.o : null; }
+function showStop(i) {
+  const tr = TOURS[tour.k], st = tr.stops[i]; tour.i = i;
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...st.p), t1: new THREE.Vector3(...st.tg), s: performance.now() };
+  const o = st.hl && findObj(st.hl);
+  if (o) { hlBox.setFromObject(o); hlBox.visible = true; } else hlBox.visible = false;
+  tourEl.innerHTML = '<div class="tk">' + tr.title.toUpperCase() + ' · ' + (i + 1) + ' OF ' + tr.stops.length + '</div><h4>' + st.h + '</h4><p>' + st.d + '</p><div class="ref">Reference: <code>' + st.r + '</code></div>' +
+    '<div class="row"><div class="dots">' + tr.stops.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><div>' +
+    '<button id="tPrev"' + (i ? '' : ' disabled') + '>Back</button>' + (i < tr.stops.length - 1 ? '<button class="go" id="tNext">Next</button>' : '<button class="go" id="tEnd">Finish</button>') + '<button id="tExit" aria-label="Close tour">✕</button></div></div>';
+  tourEl.hidden = false;
+  const b = id => document.getElementById(id);
+  if (b('tPrev')) b('tPrev').onclick = () => showStop(i - 1);
+  if (b('tNext')) b('tNext').onclick = () => showStop(i + 1);
+  if (b('tEnd')) b('tEnd').onclick = endTour;
+  b('tExit').onclick = endTour;
+}
+function startTour(k) {
+  if (MODE !== '3d' && MODE !== 'split') document.querySelector('[data-mode="3d"]').click();
+  playing = false; syncPlay();
+  if (T < 10.95) setT(10.95);
+  tour = { k, i: 0 };
+  document.querySelectorAll('[data-tour]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tour === k)));
+  applyObjects(T); showStop(0);
+}
+function endTour() {
+  tour = null; tourEl.hidden = true; hlBox.visible = false;
+  document.querySelectorAll('[data-tour]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  applyObjects(T); goCam('overview');
+}
+document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', () => tour && tour.k === b.dataset.tour ? endTour() : startTour(b.dataset.tour)));
+
+/* Fly to an object and show its info card */
+function flyTo(o) {
+  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()).length();
+  const d = Math.max(7, sz * 1.4);
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(c.x + d * 0.55, c.y + d * 0.45, c.z + d * 0.75), t1: c, s: performance.now() };
+  hlBox.setFromObject(o); hlBox.visible = true;
+  if (o.userData && o.userData.name && !tour) showInfo(o.userData.name, o);
+}
+function showInfo(name, o) {
+  const e = equipFor(name);
+  hlBox.setFromObject(o); hlBox.visible = true;
+  let h = '<div class="tk">EQUIPMENT</div><h4>' + esc(name) + '</h4>';
+  if (e) {
+    const R = RATINGS[e.key] || [];
+    h += '<p>' + esc(e.role) + '</p>';
+    if (R.length) h += '<div class="tk" style="color:var(--fg-2)">RATINGS</div><div class="rt">' + R.map(r => '<div class="rt-r" title="' + esc(r[3]) + '"><span class="rt-l">' + esc(r[0]) + '</span><span class="rt-v">' + esc(r[1]) + '<small>' + esc(r[3]) + '</small></span><span class="rt-k ' + r[2] + '">' + 'Typical' + '</span></div>').join('') + '</div>';
+    h += '<details class="rt-tests"><summary>Tests before energization (' + e.tests.length + ')</summary><ol>' + e.tests.map(x => '<li>' + esc(x[0]) + '</li>').join('') + '</ol></details>';
+    h += '<div class="ref">Typical = common IEC/IEEE practice; the project data schedule sets the actual value. Reference: <code>' + esc(e.std) + '</code></div>';
+  }
+  else h += '<p style="color:var(--fg-2)">Part of the construction works. Open stage 11 for the full test programme.</p>';
+  h += '<div class="row"><span></span><div><button id="iClose">Close</button></div></div>';
+  tourEl.innerHTML = h; tourEl.hidden = false;
+  document.getElementById('iClose').onclick = () => { tourEl.hidden = true; hlBox.visible = false; };
+}
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || tour) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t; downAt = null;
+  if (moved > 6 || dt > 500) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  for (const hh of ray.intersectObjects((MODE === 'cut' ? cutScene : scene).children, true)) {
+    let o = hh.object, vis = true;
+    for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
+    if (!vis || o === hlBox) continue;
+    if (seeInside && (o.material === M.wall || o.material === M.roof)) continue;
+    if (MODE === 'cut' && hh.point.z > 0.01 && o.material && o.material.clippingPlanes && o.material.clippingPlanes.length) continue;
+    while (o && !o.userData.name) o = o.parent;
+    if (o) { if (MODE === 'cut') cutCard(o.userData.part); else showInfo(o.userData.name, o); return; }
+    if (hh.object === desert) break;
+  }
+  tourEl.hidden = true; hlBox.visible = false;
+});
+
+/* Hover tooltip */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip');
+let hoverQueued = null;
+renderer.domElement.addEventListener('pointermove', e => { hoverQueued = e; });
+renderer.domElement.addEventListener('pointerleave', () => { hoverQueued = null; tip.hidden = true; });
+function doHover() {
+  if (!hoverQueued) return;
+  const e = hoverQueued; hoverQueued = null;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects((MODE === 'cut' ? cutScene : scene).children, true);
+  let name = null;
+  for (const h of hits) {
+    let o = h.object, vis = true;
+    if (MODE === 'cut' && h.point.z > 0.01 && o.material && o.material.clippingPlanes && o.material.clippingPlanes.length) continue;
+    for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
+    if (!vis) continue;
+    if (seeInside && (o.material === M.wall || o.material === M.roof)) continue;
+    while (o && !o.userData.name) o = o.parent;
+    if (o) { name = o.userData.name; break; }
+    if (h.object === desert) break;
+  }
+  if (name) { tip.textContent = name; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.hidden = false; }
+  else tip.hidden = true;
+}
+
+/* ---------------- GIS bay cutaway (line bay L1, one phase shown) ---------------- */
+renderer.localClippingEnabled = true;
+const cutScene = new THREE.Scene();
+cutScene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 0.85));
+{ const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(6, 12, 14); cutScene.add(d);
+  const d2 = new THREE.DirectionalLight(0xffffff, 0.35); d2.position.set(-8, 4, -6); cutScene.add(d2); }
+const CUT_PLANE = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+const CY = new THREE.Vector3(0, 1, 0);
+const CUT_ZONES = {
+  A: ['Busbar A', 0x8fb8de], B: ['Busbar B', 0xa9c7e8], DSA: ['Bus A disconnector / earthing switch', 0xb7d98f], DSB: ['Bus B disconnector / earthing switch', 0xcfe3a8],
+  COL: ['Bay connection and CT1', 0xe7c98c], CB: ['Circuit breaker', 0xf0a07a], CT: ['CT2 and maintenance earthing switch', 0xd9a7d6],
+  LDS: ['Line disconnector and fast earthing switch', 0x96d1c7], VT: ['Voltage transformer', 0xc5b4e6], EXIT: ['Line exit to GIB', 0xe6d58a]
+};
+const CUT_SHELL = 0xbcc3c9;
+const cutShellMats = {};
+Object.keys(CUT_ZONES).forEach(k => { cutShellMats[k] = new THREE.MeshStandardMaterial({ color: CUT_SHELL, metalness: 0.35, roughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [CUT_PLANE] }); });
+const cutCu = new THREE.MeshStandardMaterial({ color: 0xc27a3a, metalness: 0.6, roughness: 0.35, emissive: 0x000000 });
+const cutCuPath = new THREE.MeshStandardMaterial({ color: 0xc27a3a, metalness: 0.6, roughness: 0.35, emissive: 0x000000 });
+const cutBarrier = new THREE.MeshStandardMaterial({ color: 0xe9b53a, roughness: 0.6, side: THREE.DoubleSide, clippingPlanes: [CUT_PLANE] });
+const cutFlange = new THREE.MeshStandardMaterial({ color: 0x8d969d, metalness: 0.4, roughness: 0.45, clippingPlanes: [CUT_PLANE] });
+const cutPTFE = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.7 });
+const cutMech = new THREE.MeshStandardMaterial({ color: 0x2f5d8a, roughness: 0.6 });
+const cutDark = new THREE.MeshStandardMaterial({ color: 0x3b4146, roughness: 0.7 });
+const cutWhite = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.5 });
+const cutGlow = new THREE.MeshBasicMaterial({ color: 0xff9a4a });
+const CUT_PICK = [];
+function cutTag(o, part, name) { o.userData.part = part; o.userData.name = name; CUT_PICK.push(o); return o; }
+function cutRod(p0, p1, r, m, part, name) {
+  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), d = b.clone().sub(a), L = d.length();
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 20), m);
+  g.position.copy(a).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(CY, d.normalize());
+  cutScene.add(g); if (part) cutTag(g, part, name); return g;
+}
+function cutShell(p0, p1, r, zone) {
+  const g = cutRod(p0, p1, r, cutShellMats[zone], zone, CUT_ZONES[zone][0]);
+  g.geometry = new THREE.CylinderGeometry(r, r, new THREE.Vector3(...p0).distanceTo(new THREE.Vector3(...p1)), 40, 1, true);
+  return g;
+}
+function cutDisc(p, dir, r, kind) {
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, kind === 'b' ? 0.07 : 0.12, 40), kind === 'b' ? cutBarrier : cutFlange);
+  g.position.set(...p); g.quaternion.setFromUnitVectors(CY, new THREE.Vector3(...dir).normalize());
+  cutScene.add(g);
+  if (kind === 'b') { cutTag(g, 'barrier', 'Gas-tight barrier insulator'); const f = cutDisc(p, dir, r + 0.06, 'f'); f.scale.set(1, 1.4, 1); }
+  return g;
+}
+/* Moving contact: grows from pivot p toward dir, length animates between open and closed */
+const CUT_SW = {};
+function cutMover(key, p, dir, closedLen, openLen, r, m, part, name) {
+  const piv = new THREE.Group(); piv.position.set(...p); piv.quaternion.setFromUnitVectors(CY, new THREE.Vector3(...dir).normalize());
+  const geo = new THREE.CylinderGeometry(r, r, 1, 16); geo.translate(0, 0.5, 0);
+  const mesh = new THREE.Mesh(geo, m); piv.add(mesh); cutScene.add(piv); cutTag(mesh, part, name);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(r * 1.25, 14, 10), m); piv.add(tip);
+  CUT_SW[key] = { mesh, tip, closedLen, openLen, cur: 0, target: 0 };
+}
+/* --- Busbars (three conductors each, seen end-on) --- */
+[['A', 0], ['B', 1.4]].forEach(([z, x]) => {
+  cutShell([x, 4.2, -1.2], [x, 4.2, 1.2], 0.46, z);
+  cutDisc([x, 4.2, -1.2], [0, 0, 1], 0.46, 'f');
+  [[0, -0.2], [0.18, 0.1], [-0.18, 0.1]].forEach(([dx, dy], k) => cutRod([x + dx, 4.2 + dy, -1.2], [x + dx, 4.2 + dy, 0], 0.07, k === 0 ? cutCuPath : cutCu, z, CUT_ZONES[z][0] + ' conductor'));
+  cutDisc([x, 3.75, 0], [0, 1, 0], 0.33, 'b');
+});
+/* --- Bus disconnector / earthing switch modules --- */
+[['DSA', 0, 'dsA', 'esA'], ['DSB', 1.4, 'dsB', 'esB']].forEach(([zone, x, ds, es]) => {
+  cutShell([x, 2.95, 0], [x, 3.75, 0], 0.32, zone);
+  const m = zone === 'DSA' ? cutCuPath : cutCu;
+  cutRod([x, 4.0, 0], [x, 3.5, 0], 0.07, m, zone, 'Fixed contact');
+  cutMover(ds, [x, 3.08, 0], [0, 1, 0], 0.42, 0.06, 0.055, m, zone, 'Disconnector moving contact');
+  cutRod([x, 3.1, 0], [x, 2.6, 0], 0.07, m, zone, 'Bay-side conductor');
+  cutMover(es, [x + 0.04, 3.2, 0], [-1, 0, 0], 0.32, 0.04, 0.035, cutDark, zone, 'Earthing switch blade');
+  cutRod([x - 0.32, 3.2, 0], [x - 0.48, 3.2, 0], 0.06, cutDark, zone, 'Earthing switch drive');
+  cutDisc([x, 2.95, 0], [0, 1, 0], 0.33, 'b');
+});
+/* --- Collector, vertical drop and CT1 --- */
+cutShell([-0.32, 2.6, 0], [3.22, 2.6, 0], 0.3, 'COL');
+cutShell([2.9, 1.72, 0], [2.9, 2.6, 0], 0.3, 'COL');
+cutRod([1.4, 2.6, 0], [2.9, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
+cutRod([0, 2.6, 0], [1.4, 2.6, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
+cutRod([2.9, 2.6, 0], [2.9, 1.2, 0], 0.07, cutCuPath, 'COL', 'Bay conductor');
+[2.05, 2.25].forEach(y => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 12, 32), cutDark); t.position.set(2.9, y, 0); t.rotation.x = Math.PI / 2; cutScene.add(t); cutTag(t, 'CT1', 'Current transformer cores CT1'); });
+cutDisc([2.9, 1.75, 0], [0, 1, 0], 0.31, 'b');
+/* --- Circuit breaker (horizontal) --- */
+cutShell([2.5, 1.2, 0], [6.1, 1.2, 0], 0.56, 'CB');
+cutDisc([2.5, 1.2, 0], [1, 0, 0], 0.56, 'f');
+cutRod([2.9, 1.2, 0], [3.7, 1.2, 0], 0.09, cutCuPath, 'CB', 'Fixed contact side');
+cutRod([3.6, 1.2, 0], [4.45, 1.2, 0], 0.17, cutPTFE, 'CB', 'Interrupter nozzle (PTFE)');
+cutMover('cb', [4.95, 1.2, 0], [-1, 0, 0], 1.27, 0.6, 0.08, cutCuPath, 'CB', 'Moving contact and puffer');
+cutRod([4.95, 1.2, 0], [6.1, 1.2, 0], 0.09, cutCuPath, 'CB', 'Moving contact side');
+cutRod([4.95, 1.12, 0], [4.95, 0.62, 0], 0.05, cutPTFE, 'CB', 'Insulating operating rod');
+{ const mb = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.8), cutMech); mb.position.set(4.3, 0.3, 0); cutScene.add(mb); cutTag(mb, 'MECH', 'Spring operating mechanism'); }
+cutDisc([6.1, 1.2, 0], [1, 0, 0], 0.5, 'b');
+/* --- CT2 and maintenance earthing switch --- */
+cutShell([6.1, 1.2, 0], [7.82, 1.2, 0], 0.42, 'CT');
+cutRod([6.1, 1.2, 0], [7.5, 1.2, 0], 0.07, cutCuPath, 'CT', 'Bay conductor');
+[6.45, 6.7].forEach(x => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 12, 32), cutDark); t.position.set(x, 1.2, 0); t.rotation.y = Math.PI / 2; cutScene.add(t); cutTag(t, 'CT2', 'Current transformer cores CT2'); });
+cutMover('esM', [7.0, 1.16, 0], [0, -1, 0], 0.38, 0.04, 0.035, cutDark, 'CT', 'Maintenance earthing switch blade');
+cutRod([7.0, 0.78, 0], [7.0, 0.6, 0], 0.06, cutDark, 'CT', 'Earthing switch drive');
+cutDisc([7.2, 1.2, 0], [1, 0, 0], 0.42, 'b');
+/* --- Line disconnector and fast earthing switch (vertical) --- */
+cutShell([7.5, 0.78, 0], [7.5, 2.72, 0], 0.32, 'LDS');
+cutRod([7.5, 1.2, 0], [7.5, 1.62, 0], 0.07, cutCuPath, 'LDS', 'Fixed contact');
+cutMover('dsL', [7.5, 2.15, 0], [0, -1, 0], 0.55, 0.06, 0.055, cutCuPath, 'LDS', 'Line disconnector moving contact');
+cutRod([7.5, 2.15, 0], [7.5, 3.0, 0], 0.07, cutCuPath, 'LDS', 'Line-side conductor');
+cutMover('esF', [7.54, 2.42, 0], [1, 0, 0], 0.28, 0.04, 0.035, cutDark, 'LDS', 'Fast earthing switch blade');
+cutRod([7.82, 2.42, 0], [8.0, 2.42, 0], 0.06, cutDark, 'LDS', 'Fast earthing switch drive');
+cutDisc([7.5, 2.72, 0], [0, 1, 0], 0.33, 'b');
+/* --- Line exit with VT --- */
+cutShell([7.2, 3.0, 0], [9.32, 3.0, 0], 0.3, 'EXIT');
+cutShell([9.0, 3.0, 0], [9.0, 5.1, 0], 0.3, 'EXIT');
+cutRod([7.5, 3.0, 0], [9.0, 3.0, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor');
+cutRod([9.0, 3.0, 0], [9.0, 5.1, 0], 0.07, cutCuPath, 'EXIT', 'Line conductor to GIB');
+cutDisc([9.0, 5.1, 0], [0, 1, 0], 0.31, 'f');
+cutDisc([8.25, 3.33, 0], [0, 1, 0], 0.35, 'b');
+cutShell([8.25, 3.33, 0], [8.25, 4.75, 0], 0.42, 'VT');
+cutDisc([8.25, 4.75, 0], [0, 1, 0], 0.42, 'f');
+cutRod([8.25, 3.0, 0], [8.25, 3.85, 0], 0.05, cutCu, 'VT', 'VT primary lead');
+{ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 24), cutCu); c.position.set(8.25, 4.1, 0); cutScene.add(c); cutTag(c, 'VT', 'VT winding');
+  const k = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.2), cutDark); k.position.set(8.25, 4.1, -0.2); cutScene.add(k); cutTag(k, 'VT', 'VT core'); }
+/* --- Density monitors on top of each compartment --- */
+[[0, 4.68, 'A'], [1.4, 4.68, 'B'], [-0.38, 3.45, 'DSA'], [1.02, 3.45, 'DSB'], [1.9, 2.93, 'COL'], [3.4, 1.8, 'CB'], [6.4, 1.66, 'CT'], [7.86, 1.4, 'LDS'], [8.65, 3.33, 'EXIT'], [8.25, 4.95, 'VT']].forEach(([x, y, z]) => {
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20), cutWhite); g.position.set(x, y, -0.1); g.rotation.x = Math.PI / 2; cutScene.add(g); cutTag(g, 'DENS', 'Gas density monitor (' + CUT_ZONES[z][0] + ')');
+});
+/* --- Floor and supports --- */
+{ const f = new THREE.Mesh(new THREE.BoxGeometry(13, 0.1, 4), new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.95 })); f.position.set(4.3, -0.05, -0.5); cutScene.add(f);
+  [[0, 3.75], [1.4, 3.75], [2.7, 0.64], [5.8, 0.64], [7.5, 0.78], [9.0, 2.7]].forEach(([x, h]) => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.5), cutFlange); s.position.set(x, h / 2, -0.3); cutScene.add(s); }); }
+/* --- Current flow markers --- */
+const CUT_PATH = [[0, 4.0, 0], [0, 2.6, 0], [2.9, 2.6, 0], [2.9, 1.2, 0], [7.5, 1.2, 0], [7.5, 3.0, 0], [9.0, 3.0, 0], [9.0, 5.1, 0]].map(p => new THREE.Vector3(...p));
+const CUT_SEG = []; let cutPathLen = 0;
+for (let i = 1; i < CUT_PATH.length; i++) { const L = CUT_PATH[i].distanceTo(CUT_PATH[i - 1]); CUT_SEG.push([cutPathLen, L, CUT_PATH[i - 1], CUT_PATH[i]]); cutPathLen += L; }
+const CUT_DOTS = [];
+for (let i = 0; i < 9; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), cutGlow); d.visible = false; cutScene.add(d); CUT_DOTS.push(d); }
+/* --- Labels --- */
+const CUT_LBL = [['Busbar A', [0, 4.75, -0.6]], ['Busbar B', [1.4, 4.75, -0.6]], ['Bus disconnectors / earthing switches', [0.7, 2.05, 0]], ['CT1', [3.35, 2.15, 0]], ['Circuit breaker', [4.3, 1.95, 0]],
+  ['Operating mechanism', [4.3, -0.15, 0.5]], ['CT2 · maintenance ES', [6.6, 0.55, 0.3]], ['Line disconnector · fast ES', [8.35, 1.95, 0]], ['Voltage transformer', [8.25, 5.05, 0]], ['To GIB and bushing', [9.0, 5.55, 0]]]
+  .map(([t, p]) => { const el = document.createElement('div'); el.className = 'lbl'; el.textContent = t; el.hidden = true; document.getElementById('labels').appendChild(el); return { el, v: new THREE.Vector3(...p) }; });
+/* --- Part cards --- */
+const CUT_INFO = {
+  A: ['Busbar A compartment', 'Three-phase busbar, all three conductors in one earthed aluminium enclosure, held on cast epoxy support insulators. Every bay connects to it through its own disconnector.', [['Rated current', 'Busbar 2500 A', 't', 'Standard values 1250 to 4000 A'], ['Short-circuit rating', '40 kA, 104 kA peak', 't', 'Standard values: 31.5, 40, 50 or 63 kA']]],
+  B: ['Busbar B compartment', 'The second busbar of the double busbar. The bus coupler joins A and B; a bay can be moved from one bus to the other without interruption.', [['Rated current', 'Busbar 2500 A', 't', 'Standard values 1250 to 4000 A']]],
+  DSA: ['Bus A disconnector and earthing switch', 'A three-position switch: closed to bus A, open, or earthed on the bay side. It only moves with the breaker open, because a disconnector cannot break load current.', [['Operation', 'Closed, open or earthed', 't', 'Common three-position design'], ['Interlock', 'Moves only with the breaker open', 't', 'Bay interlocking table']]],
+  DSB: ['Bus B disconnector and earthing switch', 'Same design as the bus A switch. In service only one of the two bus disconnectors is closed; here the bay runs on bus A.', [['Operation', 'Closed, open or earthed', 't', 'Common three-position design']]],
+  COL: ['Bay connection and CT1', 'Joins the two bus disconnectors and carries the current down into the breaker. CT1 cores sit around the conductor here.', [['Rated current', '2000 A', 't', 'Per project']]],
+  CT1: ['Current transformer CT1', 'Ring-core CTs around the conductor, inside the earthed enclosure. They feed protection on the bus side of the breaker, so protection zones overlap across the breaker.', [['Protection cores', 'Class 5P, PX or TPY to suit the scheme', 't', 'IEC 61869-2'], ['Secondary current', '1 A', 't', 'Common choice']]],
+  CB: ['Circuit breaker compartment', 'SF6 puffer interrupter. The moving contact separates inside the PTFE nozzle and the gas flow blows out the arc at a current zero.', [['Interrupting time', '3 cycles', 't', 'Common for transmission breakers'], ['Short-circuit breaking', '40 kA', 't', 'Standard values: 31.5, 40, 50 or 63 kA'], ['DC time constant', '45 ms', 't', 'IEC 62271-100'], ['Trip coils', 'Two, on independent circuits', 't', 'Common practice']]],
+  MECH: ['Spring operating mechanism', 'Stores energy in springs charged by a motor. The trip coils release it to open the breaker in a few milliseconds.', [['Control voltage', '125 V DC', 't', 'Common control voltage'], ['Motor and heater supply', '400/230 V AC', 't', 'Common auxiliary voltage'], ['Operating sequence', 'O-0.3s-CO-3min-CO', 't', 'IEC 62271-100 rated sequence']]],
+  CT: ['CT2 and maintenance earthing switch', 'CT2 cores feed the line protection on the line side of the breaker. The maintenance earthing switch earths the bay once both disconnectors are open.', [['Earthing switch', 'Closes only with both disconnectors open', 't', 'Bay interlocking table']]],
+  CT2: ['Current transformer CT2', 'Line-side CT cores for distance and line differential protection and metering.', [['Protection cores', 'Class 5P, PX or TPY to suit the scheme', 't', 'IEC 61869-2'], ['Secondary current', '1 A', 't', 'Common choice']]],
+  LDS: ['Line disconnector and fast earthing switch', 'Isolates the bay from the line. The fast earthing switch can close onto a live line by mistake without damage, so it is rated to make short-circuit current.', [['Fast earthing switch', 'Rated short-circuit making current', 't', 'IEC 62271-102 class E1']]],
+  VT: ['Voltage transformer', 'Inductive VT in its own gas compartment. It gives line voltage to the distance protection, synchronising and metering.', [['Ratio', '115/√3 kV : 110/√3 V', 't', 'Common ratio']]],
+  EXIT: ['Line exit to GIB', 'Leaves the hall as gas-insulated busbar (GIB) to the outdoor SF6/air bushing and the overhead line.', [['Long outdoor runs', 'Gas-insulated lines', 't', 'IEC 62271-204']]],
+  barrier: ['Gas-tight barrier insulator', 'A cast epoxy cone that holds the conductor and seals one gas compartment from the next, so a fault or a leak stays in one compartment.', [['Function', 'Separates gas compartments', 't', 'IEC 62271-203'], ['Leakage', 'At most 0.5% per year per compartment', 't', 'IEC 62271-203']]],
+  DENS: ['Gas density monitor', 'Temperature-compensated gauge and switch on every compartment. Its dial shows green, yellow and red bands.', [['Contacts', 'Low-density alarm, then lockout', 't', 'Common design'], ['Purpose', 'Detects gas loss before insulation is at risk', 't', 'IEC 62271-203']]]
+};
+function cutCard(part) {
+  const c = CUT_INFO[part]; if (!c) return;
+  tourEl.innerHTML = '<div class="tk">LINE BAY L1 · CUTAWAY</div><h4>' + esc(c[0]) + '</h4><p>' + esc(c[1]) + '</p>' +
+    (c[2].length ? '<div class="tk" style="color:var(--fg-2)">RATINGS</div><div class="rt">' + c[2].map(r => '<div class="rt-r"><span class="rt-l">' + esc(r[0]) + '</span><span class="rt-v">' + esc(r[1]) + '<small>' + esc(r[3]) + '</small></span><span class="rt-k ' + r[2] + '">' + 'Typical' + '</span></div>').join('') + '</div>' : '') +
+    '<div class="row"><span></span><div><button id="cClose">Close</button></div></div>';
+  tourEl.hidden = false;
+  document.getElementById('cClose').onclick = () => { tourEl.hidden = true; };
+}
+/* --- States, gas zones, current path --- */
+const CUT_STATES = {
+  service: { t: 'In service', sw: { dsA: 1, dsB: 0, esA: 0, esB: 0, cb: 1, esM: 0, dsL: 1, esF: 0 }, d: 'Bay on bus A: bus A disconnector, breaker and line disconnector closed. All earthing switches open.' },
+  isolated: { t: 'Isolated', sw: { dsA: 0, dsB: 0, esA: 0, esB: 0, cb: 0, esM: 0, dsL: 0, esF: 0 }, d: 'Breaker opened first, then both disconnectors. The bay is dead but not yet safe to work on.' },
+  earthed: { t: 'Earthed', sw: { dsA: 0, dsB: 0, esA: 0, esB: 0, cb: 0, esM: 1, dsL: 0, esF: 1 }, d: 'Maintenance and fast earthing switches closed on both sides of the breaker. The bay can now be released for work.' }
+};
+let cutState = 'service', cutGas = false, cutFlow = true, cutSave = null;
+const cutUI = document.createElement('div'); cutUI.className = 'cutui'; cutUI.hidden = true; document.getElementById('scene').appendChild(cutUI);
+function cutRender() {
+  const st = CUT_STATES[cutState];
+  cutUI.innerHTML = '<div class="cu-h">LINE BAY L1 · CUTAWAY</div><div class="cu-s">One phase shown; the other two run beside it in the same enclosures.</div>' +
+    '<div class="cu-row">' + Object.keys(CUT_STATES).map(k => '<button class="chip-btn" data-cs="' + k + '" aria-pressed="' + (k === cutState) + '">' + CUT_STATES[k].t + '</button>').join('') + '</div>' +
+    '<div class="cu-d">' + st.d + '</div>' +
+    '<div class="cu-row"><button class="chip-btn" id="cuGas" aria-pressed="' + cutGas + '">Gas compartments</button><button class="chip-btn" id="cuFlow" aria-pressed="' + cutFlow + '">Current path</button></div>' +
+    (cutGas ? '<div class="cu-leg">' + Object.keys(CUT_ZONES).map(k => '<span><i style="background:#' + CUT_ZONES[k][1].toString(16).padStart(6, '0') + '"></i>' + CUT_ZONES[k][0] + '</span>').join('') + '<span><i style="background:#e9b53a"></i>Gas-tight barrier</span></div>' : '') +
+    '<div class="cu-n">Interlocks: disconnectors move only with the breaker open; earthing switches close only with both disconnectors open. Click any part for its ratings.</div>';
+  cutUI.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { cutState = b.dataset.cs; cutApply(); cutRender(); });
+  cutUI.querySelector('#cuGas').onclick = () => { cutGas = !cutGas; cutApply(); cutRender(); };
+  cutUI.querySelector('#cuFlow').onclick = () => { cutFlow = !cutFlow; cutRender(); };
+}
+function cutApply() {
+  const sw = CUT_STATES[cutState].sw;
+  Object.keys(CUT_SW).forEach(k => { CUT_SW[k].target = sw[k] || 0; });
+  Object.keys(CUT_ZONES).forEach(k => cutShellMats[k].color.setHex(cutGas ? CUT_ZONES[k][1] : CUT_SHELL));
+}
+function cutEnter() {
+  cutSave = { p: camera.position.clone(), t: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance };
+  controls.minDistance = 3; controls.maxDistance = 40;
+  cutScene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene-sky').trim() || '#dfe6ea');
+  camAnim = null; camera.position.set(3.6, 4.4, 14.5); controls.target.set(2.6, 2.3, 0); controls.update();
+  hlBox.visible = false; tourEl.hidden = true; cutUI.hidden = false; cutApply(); cutRender();
+  Object.values(CUT_SW).forEach(s => { s.cur = s.target; });
+}
+function cutLeave() {
+  cutUI.hidden = true; tourEl.hidden = true; CUT_LBL.forEach(L => { L.el.hidden = true; });
+  if (cutSave) { controls.minDistance = cutSave.min; controls.maxDistance = cutSave.max; camera.position.copy(cutSave.p); controls.target.copy(cutSave.t); controls.update(); }
+}
+function cutFrame(now, dt) {
+  Object.values(CUT_SW).forEach(s => {
+    s.cur += Math.sign(s.target - s.cur) * Math.min(Math.abs(s.target - s.cur), dt * 1.4);
+    const L = s.openLen + (s.closedLen - s.openLen) * s.cur; s.mesh.scale.y = L; s.tip.position.y = L;
+  });
+  const live = cutFlow && cutState === 'service' && CUT_SW.cb.cur > 0.99 && CUT_SW.dsA.cur > 0.99 && CUT_SW.dsL.cur > 0.99;
+  const pulse = live ? 0.35 + 0.25 * Math.sin(now / 260) : 0;
+  cutCuPath.emissive.setRGB(pulse, pulse * 0.45, 0);
+  CUT_DOTS.forEach((d, i) => {
+    d.visible = live; if (!live) return;
+    const s = ((now / 1000) * 1.6 + i * cutPathLen / CUT_DOTS.length) % cutPathLen;
+    const seg = CUT_SEG.find(q => s >= q[0] && s < q[0] + q[1]) || CUT_SEG[CUT_SEG.length - 1];
+    d.position.lerpVectors(seg[2], seg[3], (s - seg[0]) / seg[1]);
+  });
+  const w = vp.clientWidth, h = vp.clientHeight;
+  CUT_LBL.forEach(L => {
+    if (!showLabels) { L.el.hidden = true; return; }
+    tmp.copy(L.v).project(camera);
+    if (tmp.z > 1) { L.el.hidden = true; return; }
+    L.el.hidden = false; L.el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+  });
+}
+
+/* Theme-aware sky */
+function applySky() {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--scene-sky').trim() || '#dfe6ea';
+  scene.background = new THREE.Color(c);
+  scene.fog = new THREE.Fog(scene.background, 180, 520);
+}
+applySky();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySky); } catch (e) {}
+new MutationObserver(applySky).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* Resize */
+function resize() {
+  const w = vp.clientWidth || 1, h = vp.clientHeight || 1;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(vp); resize();
+
+/* Loop */
+const tmp = new THREE.Vector3();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { setT(T + dt * SPEEDS[speedIdx] / SEC_PER_STAGE); if (T >= 12) { playing = false; syncPlay(); } }
+  if (camAnim) {
+    const k = Math.min(1, (now - camAnim.s) / 900), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if (k >= 1) camAnim = null;
+  }
+  controls.update();
+  if (MODE === 'cut') cutFrame(now, dt);
+  applyLive(T, now / 1000);
+  if (playing && !tour && MODE !== 'cut' && T >= 10 && T < 11) { const cur = TEST_ORDER.filter(e => T >= e.win[0] && T < e.win[1]).pop(); const o = cur && findObj(EQUIP_OBJ[cur.key]); if (o) { hlBox.setFromObject(o); hlBox.visible = true; } }
+  doHover();
+  const w = vp.clientWidth, h = vp.clientHeight;
+  LABELS.forEach(L => {
+    const on = MODE !== 'cut' && showLabels && T >= L.from && (L.to == null || T < L.to);
+    if (!on) { L.el.hidden = true; return; }
+    tmp.copy(L.v).project(camera);
+    if (tmp.z > 1) { L.el.hidden = true; return; }
+    L.el.hidden = false;
+    L.el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+    L.el.classList.toggle('live', L.live != null && T >= 11 + L.live);
+  });
+  if (MODE === '3d' || MODE === 'split') renderer.render(scene, camera);
+  else if (MODE === 'cut') renderer.render(cutScene, camera);
+  requestAnimationFrame(frame);
+}
+setT(T);
+syncPlay();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
