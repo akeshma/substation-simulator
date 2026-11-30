@@ -275,7 +275,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .step-nav { display: flex; gap: 6px; margin: 4px 0 10px; }
 .tour ol { margin: 4px 0 8px; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
 .tour { max-height: min(560px, calc(100% - 24px)); overflow-y: auto; }
-.scene[data-mode="cut"] .stamp { display: none; }
+.scene[data-mode="cut"] .stamp, .scene[data-mode="grid"] .stamp { display: none; }
+.gridui .gr-in { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin: 4px 0 8px; }
+.gridui .gr-in label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--fg-2); }
+.gridui select { font: inherit; font-size: 12px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 3px 4px; }
+.gridui .gr-res { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 5px 0; margin-bottom: 7px; }
+.gridui .gr-r { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: baseline; padding: 2px 0; }
+.gridui .gr-r b { font-family: var(--font-mono); font-size: 12.5px; text-align: right; }
+.gridui .gr-l { font-size: 11px; color: var(--fg-2); }
+.gridui .gr-k { font-size: 10.5px; font-weight: 600; text-align: right; padding: 0 5px; border-radius: 3px; justify-self: end; }
+.gridui .gr-k.ok { background: var(--accent-soft); color: var(--accent); }
+.gridui .gr-k.bad { background: #f6d5d0; color: #a3261a; }
+.gridui .gr-scale { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px; align-items: center; font-size: 11px; color: var(--fg-2); margin: 2px 0 6px; }
+.gridui .gr-scale i { height: 9px; border-radius: 3px; background: linear-gradient(90deg, #2c63bf, #29a89e, #8cc74d, #f7cc38, #ed7329, #d12924); }
 .cutui { position: absolute; left: 12px; top: 12px; width: min(290px, calc(100% - 24px)); background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; z-index: 4; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
 .cutui .cu-h { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); letter-spacing: .04em; }
 .cutui .cu-s { color: var(--fg-2); font-size: 11.5px; margin: 2px 0 8px; }
@@ -327,6 +339,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <button class="chip-btn" data-mode="sld" aria-pressed="false">Single-line</button>
       <button class="chip-btn" data-mode="split" aria-pressed="false">3D + single-line</button>
       <button class="chip-btn" data-mode="cut" aria-pressed="false">GIS bay cutaway</button>
+      <button class="chip-btn" data-mode="grid" aria-pressed="false">Grounding grid view</button>
     </div>
     <div class="group" role="group" aria-label="Camera" id="camGroup">
       <span class="group-label">View</span>
@@ -1442,10 +1455,12 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
   const prevMode = MODE;
   MODE = b.dataset.mode;
   if (prevMode === 'cut' && MODE !== 'cut') cutLeave();
+  if (prevMode === 'grid' && MODE !== 'grid') gridLeave();
+  if (MODE === 'grid' && prevMode !== 'grid') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } gridEnter(); }
   if (MODE === 'cut' && prevMode !== 'cut') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } cutEnter(); }
   document.getElementById('scene').dataset.mode = MODE;
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  document.getElementById('camGroup').hidden = MODE === 'plan' || MODE === 'sld' || MODE === 'cut';
+  document.getElementById('camGroup').hidden = MODE === 'plan' || MODE === 'sld' || MODE === 'cut' || MODE === 'grid';
   setT(T); resize();
 }));
 
@@ -1548,14 +1563,14 @@ renderer.domElement.addEventListener('pointerup', e => {
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  for (const hh of ray.intersectObjects((MODE === 'cut' ? cutCur().root : scene).children, true)) {
+  for (const hh of ray.intersectObjects((MODE === 'cut' ? cutCur().root : MODE === 'grid' ? gridRoot : scene).children, true)) {
     let o = hh.object, vis = true;
     for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
     if (!vis || o === hlBox) continue;
     if (seeInside && (o.material === M.wall || o.material === M.roof)) continue;
     if (MODE === 'cut' && hh.point.z > 0.01 && o.material && o.material.clippingPlanes && o.material.clippingPlanes.length) continue;
     while (o && !o.userData.name) o = o.parent;
-    if (o) { if (MODE === 'cut') cutCard(o.userData.part); else showInfo(o.userData.name, o); return; }
+    if (o) { if (MODE === 'cut') cutCard(o.userData.part); else if (MODE === 'grid') gridCard(o.userData.part); else showInfo(o.userData.name, o); return; }
     if (hh.object === desert) break;
   }
   tourEl.hidden = true; hlBox.visible = false;
@@ -1572,7 +1587,7 @@ function doHover() {
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hits = ray.intersectObjects((MODE === 'cut' ? cutCur().root : scene).children, true);
+  const hits = ray.intersectObjects((MODE === 'cut' ? cutCur().root : MODE === 'grid' ? gridRoot : scene).children, true);
   let name = null;
   for (const h of hits) {
     let o = h.object, vis = true;
@@ -1933,6 +1948,235 @@ function cutFrame(now, dt) {
   });
 }
 
+/* ---------------- Grounding grid view (simplified IEEE 80 study) ---------------- */
+const gridScene = new THREE.Scene();
+gridScene.add(new THREE.HemisphereLight(0xffffff, 0x8f8a80, 0.9));
+{ const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(40, 80, 60); gridScene.add(d); }
+const GGX = 56, GGZ = 42, GEX = 3;            /* grid half-size (m); depths drawn GEX times deeper for clarity */
+const GDEP = 0.6, GROD = 3.0;
+const gM = {
+  cu: new THREE.MeshStandardMaterial({ color: 0xc27a3a, metalness: 0.6, roughness: 0.35 }),
+  cuHi: new THREE.MeshStandardMaterial({ color: 0xd9893f, metalness: 0.5, roughness: 0.35, emissive: 0x3a1a00 }),
+  rod: new THREE.MeshStandardMaterial({ color: 0xb06c30, metalness: 0.6, roughness: 0.4 }),
+  weld: new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.6 }),
+  fence: new THREE.MeshStandardMaterial({ color: 0x8aa0b0, metalness: 0.4, roughness: 0.5 }),
+  soil: new THREE.MeshStandardMaterial({ color: 0xc9b48f, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
+  soilFace: new THREE.MeshStandardMaterial({ color: 0xbfa57a, roughness: 1, transparent: true, opacity: 0.32, depthWrite: false }),
+  base: new THREE.MeshStandardMaterial({ color: 0x9c9384, roughness: 1 }),
+  asph: new THREE.MeshStandardMaterial({ color: 0x3d3f42, roughness: 0.9 }),
+  ghost: new THREE.LineBasicMaterial({ color: 0x55636e, transparent: true, opacity: 0.55 }),
+  body: new THREE.MeshStandardMaterial({ color: 0x2f5d8a, roughness: 0.6 }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xe0b48a, roughness: 0.7 }),
+  hat: new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.5 }),
+  post: new THREE.MeshStandardMaterial({ color: 0x8d969d, metalness: 0.5, roughness: 0.4 }),
+  pit: new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.8 })
+};
+const GRID_PICK = [];
+const gTag = (o, part, name) => { o.userData.part = part; o.userData.name = name; GRID_PICK.push(o); return o; };
+const gridRoot = new THREE.Group(); gridScene.add(gridRoot);
+const gY = d => -d * GEX;                   /* real depth (m) -> drawn y */
+function gBar(p0, p1, r, m, part, name, parent) {
+  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), d = b.clone().sub(a);
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), m);
+  g.position.copy(a).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(CY, d.normalize());
+  (parent || gridRoot).add(g); if (part) gTag(g, part, name); return g;
+}
+/* soil block, section face and surface layers */
+{ const W = 2 * (GGX + 8), Dd = 2 * (GGZ + 8), H = 5.2 * GEX;
+  const s = new THREE.Mesh(new THREE.BoxGeometry(W, H, Dd), gM.soil); s.position.set(0, -H / 2, 0); s.renderOrder = 2; gridRoot.add(s);
+  const face = (y0, y1, m, part, name) => { const f = new THREE.Mesh(new THREE.BoxGeometry(W, y1 - y0, 0.3), m); f.position.set(0, (y0 + y1) / 2, GGZ + 8); gridRoot.add(f); if (part) gTag(f, part, name); };
+  face(-H, gY(0.4), gM.soilFace, 'SOIL', 'Native soil (resistivity measured by Wenner method)');
+  face(gY(0.4), gY(0.1), gM.base, 'SOIL', 'Compacted base course');
+  face(gY(0.1), 0, gM.asph, 'SURF', 'High-resistivity surface layer (asphalt)'); }
+/* grid conductors: rebuilt when spacing changes */
+const gridMesh = new THREE.Group(); gridRoot.add(gridMesh);
+function gridBuild(D) {
+  while (gridMesh.children.length) { const c = gridMesh.children.pop(); const i = GRID_PICK.indexOf(c); if (i >= 0) GRID_PICK.splice(i, 1); c.geometry.dispose(); }
+  const nx = Math.round(2 * GGX / D) + 1, nz = Math.round(2 * GGZ / D) + 1, y = gY(GDEP);
+  const xs = [], zs = [];
+  for (let i = 0; i < nx; i++) xs.push(-GGX + i * 2 * GGX / (nx - 1));
+  for (let i = 0; i < nz; i++) zs.push(-GGZ + i * 2 * GGZ / (nz - 1));
+  xs.forEach(x => gBar([x, y, -GGZ], [x, y, GGZ], 0.16, gM.cu, 'GRID', 'Main grid conductor', gridMesh));
+  zs.forEach(z => gBar([-GGX, y, z], [GGX, y, z], 0.16, gM.cu, 'GRID', 'Main grid conductor', gridMesh));
+  /* perimeter meshes split in half */
+  [xs[0] + (xs[1] - xs[0]) / 2, xs[nx - 1] - (xs[1] - xs[0]) / 2].forEach(x => gBar([x, y, -GGZ], [x, y, GGZ], 0.12, gM.cu, 'GRID', 'Perimeter infill conductor (spacing halved at the edge)', gridMesh));
+  [zs[0] + (zs[1] - zs[0]) / 2, zs[nz - 1] - (zs[1] - zs[0]) / 2].forEach(z => gBar([-GGX, y, z], [GGX, y, z], 0.12, gM.cu, 'GRID', 'Perimeter infill conductor (spacing halved at the edge)', gridMesh));
+  const wg = []; xs.forEach(x => zs.forEach(z => { const g = new THREE.BoxGeometry(0.55, 0.3, 0.55); g.translate(x, y, z); wg.push(g); }));
+  const w = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(wg), gM.weld); gridMesh.add(w); gTag(w, 'WELD', 'Exothermic welded joint');
+  return { nx, nz };
+}
+/* ground rods round the perimeter and at arresters / transformer neutrals */
+const GRODS = [];
+for (let x = -GGX; x <= GGX + 0.01; x += 14) GRODS.push([x, -GGZ], [x, GGZ]);
+for (let z = -GGZ + 14; z < GGZ - 0.01; z += 14) GRODS.push([-GGX, z], [GGX, z]);
+GRODS.push([-18, 13.5], [-4, 13.5], [-20, -30.5], [-8, -30.5], [4, -30.5], [-32, -30.5]);
+GRODS.forEach(([x, z]) => gBar([x, gY(GDEP), z], [x, gY(GDEP + GROD), z], 0.22, gM.rod, 'ROD', 'Copper-clad steel ground rod'));
+/* risers to equipment, steel and buildings */
+const GRIS = [[-42, -28], [-20, -28], [2, -28], [-42, -12], [-20, -12], [2, -12], [-22, 7], [-14, 7], [-22, 13], [-14, 13], [-8, 7], [0, 7], [-8, 13], [0, 13], [-44, -37], [-30, -37], [-16, -37], [-27, 18], [5, 18], [10, -2], [40, -2], [10, 12], [40, 12], [12, -15], [34, -15], [12, -5], [34, -5]];
+GRIS.forEach(([x, z]) => gBar([x, gY(GDEP), z], [x, 1.2, z], 0.12, gM.cuHi, 'RISER', 'Grounding riser'));
+/* fence and its bonded ground ring 1 m outside */
+{ const FX = 58, FZ = 44, R = 1;
+  [[-FX - R, -FZ - R, FX + R, -FZ - R], [FX + R, -FZ - R, FX + R, FZ + R], [FX + R, FZ + R, -FX - R, FZ + R], [-FX - R, FZ + R, -FX - R, -FZ - R]]
+    .forEach(([a, b, c, d]) => gBar([a, gY(0.5), b], [c, gY(0.5), d], 0.11, gM.cu, 'FENCE', 'Fence ground ring (1 m outside the fence)'));
+  [[-GGX, -GGZ, -FX - R, -FZ - R], [GGX, -GGZ, FX + R, -FZ - R], [GGX, GGZ, FX + R, FZ + R], [-GGX, GGZ, -FX - R, FZ + R]].forEach(([a, b, c, d]) => gBar([a, gY(GDEP), b], [c, gY(0.5), d], 0.09, gM.cu, 'FENCE', 'Bond between fence ring and main grid'));
+  const posts = [];
+  for (let x = -FX; x <= FX; x += 6) posts.push([x, -FZ], [x, FZ]);
+  for (let z = -FZ + 6; z < FZ; z += 6) { posts.push([-FX, z]); if (z < 22 || z > 30) posts.push([FX, z]); }
+  const pg = posts.map(([x, z]) => { const g = new THREE.CylinderGeometry(0.1, 0.1, 2.6, 6); g.translate(x, 1.3, z); return g; });
+  const pm = new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(pg), gM.fence); gridRoot.add(pm); gTag(pm, 'FENCE', 'Perimeter fence (bonded to the grid)');
+  const ln = []; [[-FX, -FZ, FX, -FZ], [FX, -FZ, FX, 22], [FX, 30, FX, FZ], [FX, FZ, -FX, FZ], [-FX, FZ, -FX, -FZ]].forEach(([a, b, c, d]) => [0.4, 2.5].forEach(h => ln.push(new THREE.Vector3(a, h, b), new THREE.Vector3(c, h, d))));
+  gridRoot.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ln), gM.ghost)); }
+/* test pits with removable links */
+[[-GGX, -GGZ], [GGX, GGZ], [GGX, -GGZ]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), gM.pit); p.position.set(x, 0.2, z); gridRoot.add(p); gTag(p, 'PIT', 'Inspection and test pit'); });
+/* ghost outlines of equipment and buildings */
+const gridGhost = new THREE.Group(); gridRoot.add(gridGhost);
+[[GIS.x, GIS.z, GIS.w, GIS.d, GIS.h], [CB.x, CB.z, CB.w, CB.d, CB.h], [MS.x, MS.z, MS.w, MS.d, MS.h], [T1[0], T1[1], 7, 5, 6], [T2[0], T2[1], 7, 5, 6]].forEach(([x, z, w, d, h]) => {
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), gM.ghost); e.position.set(x, h / 2, z); gridGhost.add(e); });
+/* surface potential map during an earth fault */
+const GPW = 2 * (GGX + 22), GPD = 2 * (GGZ + 18), GPS = 1.0;
+const gpGeo = new THREE.PlaneGeometry(GPW, GPD, Math.round(GPW / GPS), Math.round(GPD / GPS)); gpGeo.rotateX(-Math.PI / 2);
+gpGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gpGeo.attributes.position.count * 3), 3));
+const gpMesh = new THREE.Mesh(gpGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.68, depthWrite: false, side: THREE.DoubleSide }));
+gpMesh.position.y = 0.05; gpMesh.renderOrder = 3; gridRoot.add(gpMesh); gTag(gpMesh, 'GPR', 'Surface potential during an earth fault');
+const gSurf = new THREE.Mesh(new THREE.PlaneGeometry(2 * (GGX + 8), 2 * (GGZ + 8)).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585c, transparent: true, opacity: 0.18, depthWrite: false }));
+gSurf.position.y = 0.03; gSurf.renderOrder = 3; gridRoot.add(gSurf);
+function gHeat(t) {   /* 0 blue .. 1 red */
+  const c = [[0.17, 0.39, 0.75], [0.16, 0.66, 0.62], [0.55, 0.78, 0.3], [0.97, 0.8, 0.22], [0.93, 0.45, 0.16], [0.82, 0.16, 0.14]];
+  const k = Math.max(0, Math.min(0.9999, t)) * (c.length - 1), i = Math.floor(k), f = k - i;
+  return c[i].map((v, j) => v + (c[i + 1][j] - v) * f);
+}
+/* person figures for touch and step */
+function gPerson(x, z, rotY, pose) {
+  const g = new THREE.Group();
+  const leg = (dx, dz) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.9, 8), gM.body); l.position.set(dx, 0.45, dz); return l; };
+  if (pose === 'step') { const a = leg(0, -0.5), b = leg(0, 0.5); a.rotation.x = -0.5; b.rotation.x = 0.5; a.position.y = b.position.y = 0.42; g.add(a, b); }
+  else g.add(leg(0, -0.14), leg(0, 0.14));
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.75, 10), gM.body); t.position.y = 1.25; g.add(t);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), gM.skin); h.position.y = 1.82; g.add(h);
+  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), gM.hat); hat.position.y = 1.86; g.add(hat);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 8), gM.skin);
+  if (pose === 'touch') { arm.rotation.z = -Math.PI / 2.3; arm.position.set(0.42, 1.45, 0); } else { arm.position.set(0, 1.2, 0.27); }
+  g.add(arm);
+  g.position.set(x, 0.06, z); g.rotation.y = rotY; g.scale.setScalar(1.6); gridRoot.add(g);
+  g.traverse(o => { if (o.isMesh) gTag(o, pose === 'touch' ? 'TOUCH' : 'STEP', pose === 'touch' ? 'Touch voltage' : 'Step voltage'); });
+  return g;
+}
+{ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4, 10), gM.post); p.position.set(-44, 2, -37); gridRoot.add(p); gTag(p, 'TOUCH', 'Touch voltage'); }
+gPerson(-45.3, -37, 0, 'touch');
+gPerson(-GGX - 0.2, -10, Math.PI / 2, 'step');
+/* labels */
+const GRID_LBL = [['Main grid conductor', [-20, gY(GDEP) - 0.5, GGZ - 4]], ['Ground rod', [GGX, gY(GDEP + GROD), -GGZ + 14]], ['Equipment risers', [-18, 2.6, 10]], ['Fence ground ring', [GGX + 1, 0.8, 0]],
+  ['Touch', [-45.3, 4.4, -37]], ['Step', [-GGX - 0.2, 4.0, -10]], ['Test pit', [GGX, 1.4, GGZ]], ['Section: asphalt · base · soil', [0, gY(0.3), GGZ + 8.3]]]
+  .map(([t, p]) => { const el = document.createElement('div'); el.className = 'lbl'; el.textContent = t; el.hidden = true; document.getElementById('labels').appendChild(el); return { el, v: new THREE.Vector3(...p) }; });
+/* simplified IEEE 80 calculation, uniform grid with perimeter rods */
+const gP = { rho: 100, ig: 8, ts: 0.5, D: 8, surf: true, body: 50, fault: true, ghost: true };
+let gR = null;
+function gridCalc() {
+  const Lx = 2 * GGX, Ly = 2 * GGZ, h = GDEP, d = 0.0138, A = Lx * Ly, Lr = GROD, Ig = gP.ig * 1000, rho = gP.rho;
+  const nx = Math.round(Lx / gP.D) + 1, ny = Math.round(Ly / gP.D) + 1, D = (Lx / (nx - 1) + Ly / (ny - 1)) / 2;
+  const LC = nx * Ly + ny * Lx, LR = GRODS.length * Lr, LP = 2 * (Lx + Ly), LT = LC + LR;
+  const n = (2 * LC / LP) * Math.sqrt(LP / (4 * Math.sqrt(A)));
+  const Kh = Math.sqrt(1 + h);
+  const Km = (Math.log(D * D / (16 * h * d) + (D + 2 * h) ** 2 / (8 * D * d) - h / (4 * d)) + (1 / Kh) * Math.log(8 / (Math.PI * (2 * n - 1)))) / (2 * Math.PI);
+  const Ki = 0.644 + 0.148 * n;
+  const LM = LC + (1.55 + 1.22 * Lr / Math.sqrt(Lx * Lx + Ly * Ly)) * LR, LS = 0.75 * LC + 0.85 * LR;
+  const Ks = (1 / (2 * h) + 1 / (D + h) + (1 - Math.pow(0.5, n - 2)) / D) / Math.PI;
+  const Rg = rho * (1 / LT + 1 / Math.sqrt(20 * A) * (1 + 1 / (1 + h * Math.sqrt(20 / A))));
+  const rs = gP.surf ? 3000 : rho, Cs = gP.surf ? 1 - 0.09 * (1 - rho / rs) / (2 * 0.1 + 0.09) : 1, k = gP.body === 70 ? 0.157 : 0.116;
+  gR = { D, LC, Rg, GPR: Ig * Rg, Em: rho * Km * Ki * Ig / LM, Es: rho * Ks * Ki * Ig / LS, Et: (1000 + 1.5 * Cs * rs) * k / Math.sqrt(gP.ts), Est: (1000 + 6 * Cs * rs) * k / Math.sqrt(gP.ts), Cs };
+  gridBuild(gP.D);
+  /* illustrative surface potential: GPR over the grid with dips at mesh centres, falling away outside */
+  const pos = gpGeo.attributes.position, col = gpGeo.attributes.color, Dx = Lx / (nx - 1), Dz = Ly / (ny - 1);
+  const Vedge = gR.GPR - 0.5 * gR.Em, a = Math.max(2, Vedge / gR.Es);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), ox = Math.max(0, Math.abs(x) - GGX), oz = Math.max(0, Math.abs(z) - GGZ), dOut = Math.hypot(ox, oz);
+    let V;
+    if (dOut > 0) V = Vedge * a / (a + dOut);
+    else {
+      const u = ((x + GGX) / Dx) % 1, v = ((z + GGZ) / Dz) % 1, w = 0.5 + 0.5 * Math.max(Math.abs(x) / GGX, Math.abs(z) / GGZ) ** 3;
+      V = gR.GPR - gR.Em * w * Math.sqrt(Math.sin(Math.PI * u) * Math.sin(Math.PI * v));
+    }
+    const c = gHeat(V / gR.GPR); col.setXYZ(i, c[0], c[1], c[2]);
+  }
+  col.needsUpdate = true;
+}
+const gFmt = v => v >= 10000 ? (v / 1000).toFixed(1) + ' kV' : Math.round(v).toLocaleString('en-US') + ' V';
+const GRID_INFO = {
+  GRID: ['Main grid conductor', 'Bare soft-drawn stranded copper laid in a mesh under the whole platform. It carries fault current into the soil and holds the ground surface at nearly the same potential everywhere, so a person cannot bridge a dangerous voltage.', [['Conductor', 'Bare copper, sized for fault current and time', 't', 'IEEE 80'], ['Depth', 'Typically about 0.5 m (0.6 m here)', 't', 'IEEE 80'], ['Mesh spacing', 'Chosen to meet touch and step limits, closer at the perimeter', 't', 'IEEE 80']]],
+  WELD: ['Exothermic welded joint', 'Every buried crossing is joined by an exothermic weld, which fuses the conductors into one piece that will not loosen or corrode like a clamp.', [['Buried joints', 'Exothermic weld or qualified compression connector', 't', 'IEEE 80'], ['Qualification', 'Permanent grounding joints', 't', 'IEEE 837']]],
+  ROD: ['Ground rod', 'Copper-clad steel rods driven down from the grid. Placed round the perimeter, where the grid discharges most current, and at arresters and transformer neutrals. They reach the steadier, often lower-resistivity soil below.', [['Rod', 'Copper-clad steel, about 16 mm by 3 m', 't', 'Common practice (IEEE 80)'], ['Rods in this model', GRODS.length + ' × 3 m', 't', 'Layout in this model']]],
+  RISER: ['Grounding riser', 'A copper tail brought up from the grid to every structure, transformer tank, GIS frame, panel and building earth bar.', [['Equipment risers', 'Sized for the fault current, often two per item', 't', 'IEEE 80'], ['Transformer tank', 'Two connections', 't', 'Common practice']]],
+  FENCE: ['Fence grounding', 'The metal fence is bonded to the grid and a ground ring runs 1 m outside it. Someone outside touching the fence then stands on soil the ring holds close to the fence potential.', [['Fence leads', 'Bonded to the grid at posts and corners', 't', 'IEEE 80'], ['Outer ring', '1 m outside the fence, bonded to the grid', 't', 'Common practice (IEEE 80)'], ['Gates', 'Bonded across the hinge with flexible braid', 't', 'Common practice']]],
+  PIT: ['Inspection and test pit', 'A small pit with a removable link where the grid can be reached after backfill. Used for fall-of-potential impedance tests and for periodic checks.', [['Grid impedance test', 'Fall-of-potential method', 't', 'IEEE 81'], ['After construction', 'Measured GPR, step, touch and transferred voltages', 't', 'IEEE 80']]],
+  SURF: ['High-resistivity surface layer', 'A thin layer of asphalt over the yard. Its high resistivity puts extra resistance in series with a person\'s feet, which raises the safe touch and step limits a lot. Try switching it off in the panel.', [['Surface layer', 'Asphalt or crushed rock, about 100 mm', 't', 'IEEE 80'], ['Alternative', 'Crushed rock where the design allows', 't', 'Common practice (IEEE 80)']]],
+  SOIL: ['Soil', 'The soil resistivity, measured with the Wenner four-pin method during the survey, drives every result. Try changing it in the panel.', [['Measurement', 'Wenner four-pin, several directions', 't', 'IEEE 81'], ['Design value', 'Two-layer soil model from the survey', 't', 'Common practice (IEEE 80)']]],
+  GPR: ['Ground potential rise (GPR)', 'During an earth fault the whole grid rises to the GPR above remote earth. The colours show the surface potential as a share of the GPR. Inside the grid it stays high and even; past the edge it falls away, which is where step voltage is largest.', []],
+  TOUCH: ['Touch voltage', 'The voltage between a hand on grounded steel and the feet standing 1 m away. The worst case is the mesh voltage at the centre of a corner mesh, where the surface sits furthest below the grid potential.', []],
+  STEP: ['Step voltage', 'The voltage between two feet 1 m apart. It is largest just outside the grid edge, where the surface potential falls fastest.', []]
+};
+function gridCard(part) {
+  const c = GRID_INFO[part]; if (!c) return;
+  let rows = c[2];
+  if (gR && (part === 'TOUCH' || part === 'STEP' || part === 'GPR')) rows = part === 'GPR'
+    ? [['Grid resistance Rg', gR.Rg.toFixed(2) + ' Ω', 't', 'Sverak formula (IEEE 80)'], ['GPR = Ig × Rg', gFmt(gR.GPR), 't', 'With the study inputs'], ['Limit after testing', 'Measured GPR checked against design', 't', 'IEEE 80']]
+    : part === 'TOUCH' ? [['Mesh voltage Em', gFmt(gR.Em), 't', 'IEEE 80 eq. 80'], ['Safe touch limit', gFmt(gR.Et), 't', gP.body + ' kg body, ' + gP.ts + ' s']]
+    : [['Step voltage Es', gFmt(gR.Es), 't', 'IEEE 80 eq. 92'], ['Safe step limit', gFmt(gR.Est), 't', gP.body + ' kg body, ' + gP.ts + ' s']];
+  tourEl.innerHTML = '<div class="tk">GROUNDING GRID</div><h4>' + esc(c[0]) + '</h4><p>' + esc(c[1]) + '</p>' +
+    (rows.length ? '<div class="tk" style="color:var(--fg-2)">RATINGS</div><div class="rt">' + rows.map(r => '<div class="rt-r"><span class="rt-l">' + esc(r[0]) + '</span><span class="rt-v">' + esc(r[1]) + '<small>' + esc(r[3]) + '</small></span><span class="rt-k ' + r[2] + '">' + 'Typical' + '</span></div>').join('') + '</div>' : '') +
+    '<div class="row"><span></span><div><button id="gClose">Close</button></div></div>';
+  tourEl.hidden = false;
+  document.getElementById('gClose').onclick = () => { tourEl.hidden = true; };
+}
+const gridUI = document.createElement('div'); gridUI.className = 'cutui gridui'; gridUI.hidden = true; document.getElementById('scene').appendChild(gridUI);
+const GCAMS = { top: [[-24, 135, 92], [-24, -2, 6]], section: [[-20, 1, 104], [-20, -6, 0]], corner: [[-24, 14, -8], [-48, -3, -36]] };
+let gCam = 'top', gSave = null;
+function gridRender() {
+  const r = gR, okT = r.Em <= r.Et, okS = r.Es <= r.Est;
+  const sel = (id, opts, v) => '<select id="' + id + '">' + opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const res = (lab, v, lim, ok) => '<div class="gr-r"><span>' + lab + '</span><b>' + gFmt(v) + '</b><span class="gr-l">limit ' + gFmt(lim) + '</span><span class="gr-k ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Safe' : 'Too high') + '</span></div>';
+  gridUI.innerHTML = '<div class="cu-h">GROUNDING GRID · EARTH FAULT STUDY</div><div class="cu-s">Simplified IEEE 80 check for a ' + (2 * GGX) + ' × ' + (2 * GGZ) + ' m grid. Depths drawn ' + GEX + '× deeper for clarity.</div>' +
+    '<div class="cu-row">' + [['top', 'Whole grid'], ['section', 'Section'], ['corner', 'Corner close-up']].map(([k, t]) => '<button class="chip-btn" data-gc="' + k + '" aria-pressed="' + (k === gCam) + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="gr-in">' +
+    '<label>Soil resistivity' + sel('gRho', [[30, '30 Ω·m'], [100, '100 Ω·m'], [200, '200 Ω·m'], [400, '400 Ω·m']], gP.rho) + '</label>' +
+    '<label>Grid current Ig' + sel('gIg', [[4, '4 kA'], [8, '8 kA'], [12, '12 kA'], [16, '16 kA']], gP.ig) + '</label>' +
+    '<label>Mesh spacing' + sel('gD', [[4, '4 m'], [6, '6 m'], [8, '8 m'], [12, '12 m']], gP.D) + '</label>' +
+    '<label>Clearing time' + sel('gTs', [[0.3, '0.3 s'], [0.5, '0.5 s'], [1, '1.0 s']], gP.ts) + '</label>' +
+    '<label>Body weight' + sel('gBody', [[50, '50 kg'], [70, '70 kg']], gP.body) + '</label>' +
+    '<label>Surface layer' + sel('gSurf', [[1, 'Asphalt 100 mm'], [0, 'None']], gP.surf ? 1 : 0) + '</label></div>' +
+    '<div class="gr-res"><div class="gr-r"><span>Grid resistance</span><b>' + r.Rg.toFixed(2) + ' Ω</b><span class="gr-l">GPR ' + gFmt(r.GPR) + '</span><span></span></div>' + res('Touch (mesh)', r.Em, r.Et, okT) + res('Step', r.Es, r.Est, okS) + '</div>' +
+    '<div class="cu-row"><button class="chip-btn" id="gFault" aria-pressed="' + gP.fault + '">Show fault potential</button><button class="chip-btn" id="gGhost" aria-pressed="' + gP.ghost + '">Buildings outline</button></div>' +
+    (gP.fault ? '<div class="gr-scale"><span>Surface potential</span><span>0</span><i></i><span>GPR</span></div>' : '') +
+    '<div class="cu-n">Study inputs are Typical teaching values; the real design uses the measured soil model and the fault study. Click any part for its ratings.</div>';
+  gridUI.querySelectorAll('[data-gc]').forEach(b => b.onclick = () => { gCam = b.dataset.gc; camAnimTo(GCAMS[gCam]); gridRender(); });
+  [['gRho', 'rho'], ['gIg', 'ig'], ['gD', 'D'], ['gTs', 'ts'], ['gBody', 'body']].forEach(([id, k]) => gridUI.querySelector('#' + id).onchange = e => { gP[k] = +e.target.value; gridCalc(); gridRender(); });
+  gridUI.querySelector('#gSurf').onchange = e => { gP.surf = e.target.value === '1'; gridCalc(); gridRender(); };
+  gridUI.querySelector('#gFault').onclick = () => { gP.fault = !gP.fault; gridApply(); gridRender(); };
+  gridUI.querySelector('#gGhost').onclick = () => { gP.ghost = !gP.ghost; gridApply(); gridRender(); };
+}
+function camAnimTo(c) { camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...c[0]), t1: new THREE.Vector3(...c[1]), s: performance.now() }; }
+function gridApply() { gpMesh.visible = gP.fault; gSurf.visible = !gP.fault; gridGhost.visible = gP.ghost; }
+function gridEnter() {
+  gSave = { p: camera.position.clone(), t: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance, pol: controls.maxPolarAngle };
+  controls.minDistance = 5; controls.maxDistance = 300; controls.maxPolarAngle = Math.PI * 0.62;
+  gridScene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene-sky').trim() || '#dfe6ea');
+  if (!gR) gridCalc();
+  hlBox.visible = false; tourEl.hidden = true; gridUI.hidden = false; gridApply(); gridRender();
+  camAnim = null; camera.position.set(...GCAMS[gCam][0]); controls.target.set(...GCAMS[gCam][1]); controls.update();
+}
+function gridLeave() {
+  gridUI.hidden = true; tourEl.hidden = true; GRID_LBL.forEach(L => { L.el.hidden = true; });
+  if (gSave) { controls.minDistance = gSave.min; controls.maxDistance = gSave.max; controls.maxPolarAngle = gSave.pol; camera.position.copy(gSave.p); controls.target.copy(gSave.t); controls.update(); }
+}
+function gridFrame() {
+  const w = vp.clientWidth, h = vp.clientHeight;
+  GRID_LBL.forEach(L => {
+    if (!showLabels) { L.el.hidden = true; return; }
+    tmp.copy(L.v).project(camera);
+    if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) { L.el.hidden = true; return; }
+    L.el.hidden = false; L.el.style.left = ((tmp.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+  });
+}
+
 /* Theme-aware sky */
 function applySky() {
   const c = getComputedStyle(document.documentElement).getPropertyValue('--scene-sky').trim() || '#dfe6ea';
@@ -1963,12 +2207,13 @@ function frame(now) {
   }
   controls.update();
   if (MODE === 'cut') cutFrame(now, dt);
+  if (MODE === 'grid') gridFrame();
   applyLive(T, now / 1000);
-  if (playing && !tour && MODE !== 'cut' && T >= 10 && T < 11) { const cur = TEST_ORDER.filter(e => T >= e.win[0] && T < e.win[1]).pop(); const o = cur && findObj(EQUIP_OBJ[cur.key]); if (o) { hlBox.setFromObject(o); hlBox.visible = true; } }
+  if (playing && !tour && MODE !== 'cut' && MODE !== 'grid' && T >= 10 && T < 11) { const cur = TEST_ORDER.filter(e => T >= e.win[0] && T < e.win[1]).pop(); const o = cur && findObj(EQUIP_OBJ[cur.key]); if (o) { hlBox.setFromObject(o); hlBox.visible = true; } }
   doHover();
   const w = vp.clientWidth, h = vp.clientHeight;
   LABELS.forEach(L => {
-    const on = MODE !== 'cut' && showLabels && T >= L.from && (L.to == null || T < L.to);
+    const on = MODE !== 'cut' && MODE !== 'grid' && showLabels && T >= L.from && (L.to == null || T < L.to);
     if (!on) { L.el.hidden = true; return; }
     tmp.copy(L.v).project(camera);
     if (tmp.z > 1) { L.el.hidden = true; return; }
@@ -1978,6 +2223,7 @@ function frame(now) {
   });
   if (MODE === '3d' || MODE === 'split') renderer.render(scene, camera);
   else if (MODE === 'cut') renderer.render(cutScene, camera);
+  else if (MODE === 'grid') renderer.render(gridScene, camera);
   requestAnimationFrame(frame);
 }
 setT(T);

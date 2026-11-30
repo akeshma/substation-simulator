@@ -10,6 +10,7 @@ An interactive 3D/2D simulator that follows a 115/13.8kV gas-insulated (GIS) sub
 - 2D site plan and switching single-line diagram, synced to the timeline
 - Guided tours of the GIS hall, control building and 13.8kV switchgear building
 - GIS bay cutaways (line bay, transformer bay, bus coupler) with gas compartments, switching states and current path
+- Grounding grid view with an earth fault study: grid resistance, GPR map, touch and step checks (simplified IEEE 80)
 - Click any item for its role, typical ratings and commissioning tests
 - Step-by-step energization sequence
 
