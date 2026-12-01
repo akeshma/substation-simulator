@@ -230,6 +230,40 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .sx .cl { display: none; }
 .sx.closed .cl { display: inline; }
 .sx.closed .op { display: none; }
+/* protection zones on the single-line diagram */
+.pz-layer { display: none; }
+#sld.pz-show .pz-layer { display: inline; }
+#sld.pz-show .sld-note { display: none; }
+.pz { cursor: pointer; }
+.pz path { fill: var(--pzc); fill-opacity: 0.09; stroke: var(--pzc); stroke-width: 1.6; stroke-dasharray: 7 4; stroke-linejoin: round; transition: opacity .2s; }
+.pz:hover path { fill-opacity: 0.2; }
+.pz text { fill: var(--pzc); font: 700 11px var(--font-mono); pointer-events: none; }
+.pz-layer.sel .pz:not(.on) { opacity: 0.22; }
+.pz.on path { stroke-dasharray: none; stroke-width: 2.6; animation: pzBlink .8s ease-in-out infinite; }
+@keyframes pzBlink { 0%, 100% { fill-opacity: 0.08; stroke-opacity: 0.45; } 50% { fill-opacity: 0.45; stroke-opacity: 1; } }
+.se.pz-ct circle { stroke: var(--pzc) !important; stroke-width: 4 !important; stroke-dasharray: none !important; animation: pzBlinkS .8s infinite; }
+.se.pz-trip .brk { stroke: #c81e1e !important; stroke-width: 4 !important; stroke-dasharray: none !important; animation: pzBlinkS .8s infinite; }
+@keyframes pzBlinkS { 50% { stroke-opacity: 0.2; } }
+.pz-btn { position: absolute; left: 14px; top: 36px; font: 600 12px var(--font-body); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--fg); cursor: pointer; z-index: 3; }
+.pz-btn[aria-pressed="true"] { background: var(--accent-soft, #e7f3ee); border-color: var(--accent, #127a5a); }
+#sld.pz-show svg { width: calc(100% - 318px); }
+.scene[data-mode="split"] #sld.pz-show svg { width: 100%; }
+.pz-card { position: absolute; right: 12px; top: 84px; bottom: 12px; width: 300px; overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.45; color: var(--fg); box-shadow: 0 6px 24px rgba(0,0,0,.12); z-index: 3; }
+.pz-card h4 { margin: 0 0 2px; font-size: 14px; }
+.pz-card .dev { font: 700 11px var(--font-mono); color: var(--pzc); letter-spacing: .04em; }
+.pz-card dl { margin: 8px 0 0; display: grid; grid-template-columns: 74px 1fr; gap: 4px 8px; }
+.pz-card dt { color: var(--fg-2); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding-top: 1px; }
+.pz-card dd { margin: 0; }
+.pz-card .ov { margin-top: 8px; padding: 6px 8px; border-left: 3px solid var(--pzc); background: color-mix(in srgb, var(--pzc) 9%, transparent); border-radius: 4px; }
+.pz-card .row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.pz-card button { font: 600 12px var(--font-body); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--fg); cursor: pointer; }
+.pz-card button.go { background: var(--pzc); border-color: var(--pzc); color: #fff; }
+.pz-chips { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.pz-chips button { display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 500; }
+.pz-chips i { width: 16px; height: 11px; border-radius: 2px; border: 1.6px dashed var(--pzc); background: color-mix(in srgb, var(--pzc) 15%, transparent); flex: none; }
+.pz-ref { margin-top: 8px; font-size: 11px; color: var(--fg-2); }
+.scene[data-mode="split"] .pz-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 46%; }
+@media (max-width: 760px) { #sld.pz-show svg { width: 100%; } .pz-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 46%; } }
 .sl-t { fill: var(--fg-2); font-family: var(--font-body); font-size: 12px; }
 .sl-t.b { fill: var(--fg); font-weight: 600; font-size: 12.5px; }
 .sl-t.m { font-family: var(--font-mono); font-size: 11px; }
@@ -1360,6 +1394,59 @@ function updatePlan(t) {
 /* ---------------- Single-line diagram ---------------- */
 const SLDX = { L: [110, 210, 310, 410], BC: 520, T: [640, 790] };
 const LIVE_AT = k => 11 + k;
+/* ---------------- Protection zones (typical scheme) ---------------- */
+const PZC = { '21': '#2f6fd6', '87B': '#8a46c8', '87T': '#e07014', 'MVB': '#0f8a78', '51': '#d2335a' };
+const FEEDERS = [[590, 'SST1'], [612, 'F1'], [664, 'F2'], [690, 'F3'], [750, 'F4'], [818, 'F5'], [844, 'F6'], [880, 'SST2']];
+const PZ = [];
+(function () {
+  const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  { const top = []; [...SLDX.L, SLDX.BC].forEach(x => { const w = x === SLDX.BC ? 26 : 22, y = x === SLDX.BC ? 164 : 98; top.push([x - w, 198], [x - w, y], [x + w, y], [x + w, 198]); });
+    const bot = []; [...SLDX.T].reverse().forEach(x => bot.push([x + 22, 296], [x + 22, 356], [x - 22, 356], [x - 22, 296]));
+    PZ.push({ id: '87B', fam: '87B', pts: [[48, 198], ...top, [842, 198], [842, 296], ...bot, [48, 296]], tag: [846, 250, '87B'],
+      t: '115kV busbar protection', dev: '87B + 50BF',
+      relay: 'Low-impedance numerical busbar protection: a central unit in the busbar panel and a bay unit in every bay. Disconnector auxiliary contacts sort each bay onto bus A or bus B, giving two discriminating zones plus an overall check zone. Breaker failure 50BF is in the same scheme.',
+      cts: SLDX.L.map((_, k) => 'Line bay L' + (k + 1) + ' current transformers (line side)').concat(SLDX.T.map((_, k) => 'Transformer bay T' + (k + 1) + ' current transformers (transformer side)')),
+      ctTxt: 'Line-side CT core of each line bay, transformer-side CT core of each transformer bay, and the bus coupler CTs (inside the GIS).',
+      trips: SLDX.L.map((_, k) => 'Line bay L' + (k + 1) + ' circuit breaker').concat(['Bus coupler circuit breaker'], SLDX.T.map((_, k) => 'Transformer bay T' + (k + 1) + ' circuit breaker')),
+      tripTxt: 'Every breaker connected to the faulted bus, and the bus coupler. Breaker failure (50BF) trips the rest of that bus if a breaker does not open.',
+      ov: 'Uses the CT on the far side of each breaker, so the breaker sits inside this zone and inside the line or transformer zone. A fault at the breaker is cleared by both.',
+      ref: 'IEEE C37.234 (bus protection); IEC 60255 (relays)', obj: ['Line bay', 'Transformer bay', 'Bus coupler bay'] }); }
+  SLDX.L.forEach((x, k) => { const L = 'L' + (k + 1); PZ.push({ id: '21' + L, fam: '21', pts: R(x - 27, 2, x + 27, 184), tag: [x - 25, 60, '21'],
+    t: 'Line ' + L + ' protection', dev: '21/21N + 87L · 79 · 85',
+    relay: 'Main 1 and Main 2 line protection on the ' + L + ' panel: distance 21/21N (zone 1 instant to about 80% of the line, zone 2 about 120% with 0.3 to 0.4 s delay, zone 3 backup) and line differential 87L over the OPGW fibre, with teleprotection 85, auto-reclose 79 and switch-on-to-fault.',
+    cts: ['Line bay ' + L + ' current transformers (bus side)'], ctTxt: 'Bus-side CT cores of bay ' + L + ' and the line VT inside the GIS. The zone is open towards the remote substation, where the far-end relay closes it.',
+    trips: ['Line bay ' + L + ' circuit breaker'], tripTxt: 'Line bay ' + L + ' breaker, and a permissive or direct intertrip to the remote end over the fibre.',
+    ov: 'Starts at the bus-side CT, so the ' + L + ' breaker is also inside the busbar zone.',
+    ref: 'IEEE C37.113 (line protection); IEC 60255-121 (distance)', obj: ['Line bay ' + L, 'SF6/air outdoor bushing ' + L, 'Gas-insulated busbar (GIB) to line bushing ' + L, '115kV overhead line circuit ' + L] }); });
+  SLDX.T.forEach((x, k) => { const Tn = 'T' + (k + 1); PZ.push({ id: '87T' + Tn, fam: '87T', pts: R(x - 31, 291, x + 31, 506), tag: [x + 10, 307, '87T'],
+    t: 'Transformer ' + Tn + ' protection', dev: '87T · 64REF · 86T',
+    relay: 'Transformer differential 87T with 2nd and 5th harmonic restraint, restricted earth fault 64REF on the star winding, and HV/LV backup overcurrent 50/51, 50N/51N. Buchholz, pressure relief and oil/winding temperature trips go through the same lockout relay 86T.',
+    cts: ['Transformer bay ' + Tn + ' current transformers (bus side)', '13.8kV incomer ' + Tn + ' current transformers (bus side)'], ctTxt: '115kV bus-side CT core in the GIS bay and the 13.8kV bus-side CT core in the incomer panel.',
+    trips: ['Transformer bay ' + Tn + ' circuit breaker', '13.8kV incomer breaker ' + Tn], tripTxt: 'Both breakers of ' + Tn + ' (115kV and 13.8kV incomer) through lockout relay 86T, which must be reset by hand.',
+    ov: 'Both ends overlap: the 115kV breaker is also in the busbar zone, and the 13.8kV incomer breaker is also in the 13.8kV bus zone.',
+    ref: 'IEEE C37.91 (transformer protection); IEC 60255-187-1 (differential)', obj: ['Transformer bay ' + Tn, 'Gas-insulated busbar (GIB) to transformer ' + Tn, 'Power transformer ' + Tn, '13.8kV cables ' + Tn, '13.8kV switchgear panel: Incomer from ' + Tn] }); });
+  { const up = []; SLDX.T.forEach(x => up.push([x - 20, 502], [x - 20, 455], [x + 20, 455], [x + 20, 502]));
+    PZ.push({ id: 'MVB', fam: 'MVB', pts: [[560, 502], ...up, [910, 502], [910, 561], [560, 561]], tag: [564, 556, 'BB'],
+      t: '13.8kV busbar protection', dev: '50/51 blocking · arc flash',
+      relay: 'Reverse-blocking scheme on the incomer overcurrent relays: a feeder relay that sees the fault blocks the incomer fast stage, so an incomer that is not blocked trips the bus in about 100 ms. Arc-flash sensors in every panel trip the incomer in under 10 ms.',
+      cts: SLDX.T.map((_, k) => '13.8kV incomer T' + (k + 1) + ' current transformers (transformer side)').concat(FEEDERS.map(([, n]) => (n.startsWith('SST') ? 'Station service transformer feeder ' : '13.8kV feeder ') + n + ' current transformers')),
+      ctTxt: 'Transformer-side CT of each incomer and the CT of every feeder.',
+      trips: SLDX.T.map((_, k) => '13.8kV incomer breaker T' + (k + 1)).concat(['13.8kV bus section breaker (normally open)']), tripTxt: 'The incomer of the faulted section and the bus section breaker.',
+      ov: 'Overlaps the transformer zone at the incomer breaker, and each feeder zone at its feeder breaker.',
+      ref: 'IEC 60255-151 (overcurrent); IEEE C37.20.7 (arc resistant switchgear)', obj: ['13.8kV switchgear panel'] }); }
+  FEEDERS.forEach(([x, n]) => { const sst = n.startsWith('SST'), nm = (sst ? 'Station service transformer feeder ' : '13.8kV feeder ') + n;
+    PZ.push({ id: '51' + n, fam: '51', pts: R(x - 10, 525, x + 10, 592), tag: null,
+      t: (sst ? 'Station service feeder ' : 'Feeder ') + n + ' protection', dev: '50/51 · 50N/51N',
+      relay: 'Feeder relay in the ' + n + ' panel: phase and earth overcurrent with an inverse time stage graded with the downstream devices, and a high-set instantaneous stage for close-in faults.' + (sst ? ' It also protects the station service transformer.' : ''),
+      cts: [nm + ' current transformers'], ctTxt: 'Feeder CT in the ' + n + ' panel, plus a core balance CT for sensitive earth fault.',
+      trips: [nm], tripTxt: 'The ' + n + ' feeder breaker only.',
+      ov: 'The zone is open-ended downstream. Upstream it overlaps the 13.8kV bus zone at the feeder breaker.',
+      ref: 'IEC 60255-151 (overcurrent); IEEE C37.230 (distribution line protection)', obj: [sst ? '13.8kV switchgear panel: Station service transformer ' + n : '13.8kV switchgear panel: Feeder ' + n] }); });
+})();
+function pzSVG() {
+  return '<g class="pz-layer">' + PZ.map(z => '<g class="pz" data-z="' + z.id + '" style="--pzc:' + PZC[z.fam] + '"><title>' + z.t + ' (' + z.dev + ')</title><path d="M' + z.pts.map(p => p.join(' ')).join(' L') + ' Z"/>' + (z.tag ? '<text x="' + z.tag[0] + '" y="' + z.tag[1] + '">' + z.tag[2] + '</text>' : '') + '</g>').join('') + '</g>';
+}
+
 function sx(o, inner) { return '<g class="sx" data-i="' + o.i + '" data-t="' + o.t + '" data-l="' + (o.l == null ? 99 : o.l) + '"' + (o.sw ? ' data-sw="1"' : '') + '><title>' + o.n + '</title>' + inner + '</g>'; }
 const brk = (x, y, o) => sx(Object.assign({ sw: 1 }, o), '<rect class="brk" x="' + (x - 8) + '" y="' + (y - 8) + '" width="16" height="16"/>');
 const ds = (x, y, o) => sx(Object.assign({ sw: 1 }, o), '<line x1="' + x + '" y1="' + (y - 9) + '" x2="' + x + '" y2="' + (y - 5) + '"/><line x1="' + x + '" y1="' + (y + 5) + '" x2="' + x + '" y2="' + (y + 9) + '"/><line class="op" x1="' + x + '" y1="' + (y + 5) + '" x2="' + (x - 8) + '" y2="' + (y - 6) + '"/><line class="cl" x1="' + x + '" y1="' + (y + 5) + '" x2="' + x + '" y2="' + (y - 5) + '"/>');
@@ -1379,8 +1466,9 @@ function buildSLD() {
     h += wire([[x, 46], [x, 61]], { i: bi + 0.1, t: 10.3, l: lv, n: nm + ' GIB and bushing' });
     h += ds(x, 70, { i: bi, t: 10.3, l: lv, n: nm + ' line disconnector' });
     h += wire([[x, 79], [x, 132]], { i: bi, t: 10.3, l: lv, n: nm });
-    h += ct(x, 108, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers' });
+    h += ct(x, 108, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers (line side)' });
     h += brk(x, 140, { i: bi, t: 10.3, l: lv, n: nm + ' circuit breaker' });
+    h += ct(x, 172, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers (bus side)' });
     h += wire([[x, 148], [x, 196], [x - 14, 196], [x - 14, 205]], { i: bi, t: 10.3, l: lv, n: nm });
     h += wire([[x, 196], [x + 14, 196], [x + 14, 236]], { i: bi, t: 10.3, l: lv, n: nm });
     h += ds(x - 14, 214, { i: bi, t: 10.3, l: onA ? lv : null, n: nm + ' bus A disconnector' });
@@ -1402,23 +1490,26 @@ function buildSLD() {
     h += ds(x + 14, 275, { i: bi, t: 10.3, l: k ? lv : null, n: nm + ' bus B disconnector' });
     h += wire([[x + 14, 284], [x + 14, 290], [x, 290]], { i: bi, t: 10.3, l: lv, n: nm });
     h += wire([[x, 290], [x, 312]], { i: bi, t: 10.3, l: lv, n: nm });
+    h += ct(x, 302, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers (bus side)' });
     h += brk(x, 320, { i: bi, t: 10.3, l: lv, n: nm + ' circuit breaker' });
     h += wire([[x, 328], [x, 366]], { i: bi, t: 10.3, l: lv, n: nm });
-    h += ct(x, 346, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers' });
+    h += ct(x, 346, { i: bi, t: 10.3, l: lv, n: nm + ' current transformers (transformer side)' });
     h += sx({ i: 7.8 + k * 0.06, t: 10.35, l: lv, n: 'Gas-insulated busbar (GIB) to T' + (k + 1) }, '<line x1="' + (x - 3) + '" y1="366" x2="' + (x - 3) + '" y2="392"/><line x1="' + (x + 3) + '" y1="366" x2="' + (x + 3) + '" y2="392"/>');
     h += sx({ i: ti, t: 10.2, l: lv, n: 'Power transformer T' + (k + 1) + ', 67 MVA, 115/13.8kV' }, '<circle cx="' + x + '" cy="410" r="18"/><circle cx="' + x + '" cy="434" r="18"/>');
     h += wire([[x, 452], [x, 472]], { i: 8.12, t: 10.6, l: LIVE_AT(k ? 0.68 : 0.54), n: '13.8kV cables T' + (k + 1) });
+    h += ct(x, 463, { i: 8.15, t: 10.6, l: LIVE_AT(k ? 0.68 : 0.54), n: '13.8kV incomer T' + (k + 1) + ' current transformers (transformer side)' });
     h += brk(x, 480, { i: 8.15, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV incomer breaker T' + (k + 1) });
     h += wire([[x, 488], [x, 510]], { i: 8.15, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV incomer T' + (k + 1) });
+    h += ct(x, 498, { i: 8.15, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV incomer T' + (k + 1) + ' current transformers (bus side)' });
   });
   // MV busbars, bus section, feeders
   h += wire([[570, 510], [712, 510]], { i: 8.1, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV busbar section 1' }, 'bus');
   h += wire([[728, 510], [900, 510]], { i: 8.12, t: 10.6, l: LIVE_AT(0.84), n: '13.8kV busbar section 2' }, 'bus');
   h += brk(720, 510, { i: 8.14, t: 10.6, l: null, n: '13.8kV bus section breaker (normally open)' });
   [[590, 'SST1'], [612, 'F1'], [664, 'F2'], [690, 'F3'], [750, 'F4'], [818, 'F5'], [844, 'F6'], [880, 'SST2']].forEach(([x, nmx], k) => {
-    const sst = nmx.startsWith('SST'), lv = sst ? LIVE_AT(0.84) : LIVE_AT(0.97), o = { i: 8.2 + k * 0.02, t: 10.6, l: lv, n: sst ? 'Station service transformer feeder' : '13.8kV feeder ' + nmx };
+    const sst = nmx.startsWith('SST'), lv = sst ? LIVE_AT(0.84) : LIVE_AT(0.97), o = { i: 8.2 + k * 0.02, t: 10.6, l: lv, n: sst ? 'Station service transformer feeder ' + nmx : '13.8kV feeder ' + nmx };
     if (x === 640 || x === 790) return;
-    h += wire([[x, 510], [x, 528]], o); h += brk(x, 536, o); h += wire([[x, 544], [x, 562]], o);
+    h += wire([[x, 510], [x, 528]], o); h += brk(x, 536, o); h += wire([[x, 544], [x, 562]], o); h += ct(x, 552, Object.assign({}, o, { n: o.n + ' current transformers' }));
     h += sst ? sx(Object.assign({}, o, { i: 8.45 }), '<circle cx="' + x + '" cy="569" r="7"/><circle cx="' + x + '" cy="579" r="7"/>') : sx(o, '<path d="M' + (x - 5) + ' 562 L' + x + ' 572 L' + (x + 5) + ' 562"/>');
   });
   // labels
@@ -1430,12 +1521,60 @@ function buildSLD() {
   lb += T(570, 502, '13.8kV SWITCHGEAR · SECTION 1', 'm') + T(900, 502, 'SECTION 2', 'm', 'end') + T(720, 530, 'N.O.', 'm', 'middle');
   [[590, 'SST1'], [612, 'F1'], [664, 'F2'], [690, 'F3'], [750, 'F4'], [818, 'F5'], [844, 'F6'], [880, 'SST2']].forEach(([x, n]) => { lb += T(x, 600, n, 'm', 'middle'); });
   const wrap = document.getElementById('sld');
-  wrap.innerHTML = '<svg viewBox="30 -24 900 639" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Single-line diagram of the 115/13.8kV substation">' + h + lb + '</svg>' +
+  wrap.innerHTML = '<svg viewBox="30 -24 900 639" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Single-line diagram of the 115/13.8kV substation">' + pzSVG() + h + lb + '</svg>' + '<button class="pz-btn" id="pzBtn" aria-pressed="false">Protection zones</button><div class="pz-card" id="pzCard" hidden></div>' +
     '<div class="view-head"><b>AKESHMA 115kV/13.8kV S/S · SWITCHING SINGLE-LINE DIAGRAM</b> · 3-phase · 60 Hz</div>' + '<div class="sld-note">Laid out to common drawing practice (IEC 61082): higher voltage at top, power circuits drawn heavy, tie breakers marked N.O./N.C. A full drawing also shows ratings (A, kA/s), vector groups, neutral earthing, conductor sizes, far-end substation names and IEC 81346 equipment numbers, and has a separate relaying and metering diagram.</div>' +
     '<div class="legend"><span><i class="k-future"></i>Not installed</span><span><i class="k-built"></i>Installed</span><span><i class="k-tested"></i>Tested</span><span><i class="k-live"></i>Energized</span><span><i class="k-open"></i>Open</span><span><i class="k-closed"></i>Closed</span></div>';
   return [...wrap.querySelectorAll('.sx')].map(el => ({ el, i: +el.dataset.i, t: +el.dataset.t, l: +el.dataset.l, sw: !!el.dataset.sw }));
 }
 const SLDEL = buildSLD();
+(function () {
+  const wrap = document.getElementById('sld'), btn = document.getElementById('pzBtn'), card = document.getElementById('pzCard'), layer = wrap.querySelector('.pz-layer');
+  const FAM = [['21', '21', 'Line distance (L1 to L4)', '21L1'], ['87B', '87B', '115kV busbar', '87B'], ['87T', '87T', 'Transformer differential (T1, T2)', '87TT1'], ['MVB', 'BB', '13.8kV busbar', 'MVB'], ['51', '50/51', '13.8kV feeders', '51F1']];
+  let sel = null;
+  const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function marks(z) {
+    wrap.querySelectorAll('.se.pz-ct, .se.pz-trip').forEach(e => { e.classList.remove('pz-ct', 'pz-trip'); e.style.removeProperty('--pzc'); });
+    if (!z) return;
+    SLDEL.forEach(({ el }) => { const n = el.querySelector('title').textContent;
+      if (z.cts.includes(n) && el.querySelector('circle')) { el.classList.add('pz-ct'); el.style.setProperty('--pzc', PZC[z.fam]); }
+      if (z.trips.includes(n) && el.querySelector('.brk')) el.classList.add('pz-trip'); });
+  }
+  function legend() {
+    card.style.setProperty('--pzc', '#127a5a');
+    card.innerHTML = '<h4>Protection zones</h4><div style="color:var(--fg-2)">Each dashed area is guarded by one relay scheme. Click a zone, or pick one here. Zones overlap at every breaker so no spot is left unprotected.</div><div class="pz-chips">' +
+      FAM.map(f => '<button data-pick="' + f[3] + '" style="--pzc:' + PZC[f[0]] + '"><i></i><b style="font-family:var(--font-mono);min-width:44px">' + f[1] + '</b>' + f[2] + '</button>').join('') + '</div><div class="pz-ref">Typical scheme for training. Settings and CT cores follow the approved protection study.</div>';
+    card.hidden = false;
+  }
+  function select(id) {
+    const z = PZ.find(q => q.id === id); sel = z;
+    wrap.querySelectorAll('.pz').forEach(g => g.classList.toggle('on', g.dataset.z === id));
+    layer.classList.toggle('sel', !!z); marks(z);
+    if (!z) { legend(); return; }
+    card.style.setProperty('--pzc', PZC[z.fam]);
+    card.innerHTML = '<div class="dev">' + esc2(z.dev) + '</div><h4>' + esc2(z.t) + '</h4><dl><dt>Relay</dt><dd>' + esc2(z.relay) + '</dd><dt>CTs</dt><dd>' + esc2(z.ctTxt) + ' <span style="color:var(--pzc);font-weight:600">(blinking circles)</span></dd><dt>Trips</dt><dd>' + esc2(z.tripTxt) + ' <span style="color:#c81e1e;font-weight:600">(blinking breakers)</span></dd></dl>' +
+      '<div class="ov"><b>Overlap.</b> ' + esc2(z.ov) + '</div><div class="pz-ref">' + esc2(z.ref) + '</div><div class="row"><button class="go" data-act="3d">Show in 3D</button><button data-act="all">All zones</button></div>';
+    card.hidden = false; card.scrollTop = 0;
+    if (MODE === 'split') pz3D(z, false);
+  }
+  btn.addEventListener('click', () => { const on = !wrap.classList.contains('pz-show'); wrap.classList.toggle('pz-show', on); btn.setAttribute('aria-pressed', String(on));
+    if (on) select(null); else { select(null); card.hidden = true; } });
+  wrap.querySelector('svg').addEventListener('click', e => { if (!wrap.classList.contains('pz-show')) return; const g = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest('.pz')).find(Boolean); if (g) select(g.dataset.z); });
+  card.addEventListener('click', e => { const p = e.target.closest('[data-pick]'), a = e.target.closest('[data-act]');
+    if (p) select(p.dataset.pick);
+    if (a && a.dataset.act === 'all') { hlBlinkClear(); select(null); }
+    if (a && a.dataset.act === '3d' && sel) pz3D(sel, true); });
+  window.pzSelect = select;
+})();
+function pz3D(z, go) {
+  if (go && MODE === 'sld') document.querySelector('[data-mode="split"]').click();
+  if (tour) endTour();
+  hlBlinkClear(); hlBox.visible = false;
+  const objs = OBJ.filter(r => r.name && z.obj.some(p => r.name.startsWith(p)) && r.o.visible !== false).map(r => r.o);
+  if (!objs.length) return;
+  const b = new THREE.Box3(); objs.forEach(o => { hlBlinkObj(o, true); b.expandByObject(o); });
+  const c = b.getCenter(new THREE.Vector3()), d = Math.max(14, b.getSize(new THREE.Vector3()).length() * 1.1);
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(c.x + d * 0.5, c.y + d * 0.55, c.z + d * 0.75), t1: c, s: performance.now() };
+}
 function updateSLD(t) {
   SLDEL.forEach(e => {
     const st = t < e.i ? '' : t >= e.l ? 'live' : t >= e.t ? 'tested' : 'built';
