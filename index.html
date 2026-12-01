@@ -1468,9 +1468,9 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
   if (prevMode === 'cut' && MODE !== 'cut') cutLeave();
   if (prevMode === 'grid' && MODE !== 'grid') gridLeave();
   if (prevMode === 'tx' && MODE !== 'tx') txLeave();
-  if (MODE === 'tx' && prevMode !== 'tx') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } txEnter(); }
-  if (MODE === 'grid' && prevMode !== 'grid') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } gridEnter(); }
-  if (MODE === 'cut' && prevMode !== 'cut') { if (tour) { tour = null; document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } cutEnter(); }
+  if (MODE === 'tx' && prevMode !== 'tx') { if (tour) { tour = null; hlBlinkClear(); document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } txEnter(); }
+  if (MODE === 'grid' && prevMode !== 'grid') { if (tour) { tour = null; hlBlinkClear(); document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } gridEnter(); }
+  if (MODE === 'cut' && prevMode !== 'cut') { if (tour) { tour = null; hlBlinkClear(); document.querySelectorAll('[data-tour]').forEach(x => x.setAttribute('aria-pressed', 'false')); applyObjects(T); } cutEnter(); }
   document.getElementById('scene').dataset.mode = MODE;
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   document.getElementById('camGroup').hidden = MODE === 'plan' || MODE === 'sld' || MODE === 'cut' || MODE === 'grid' || MODE === 'tx';
@@ -1481,17 +1481,17 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 const TOURS = {
   gis: { title: 'GIS hall tour', stops: [
     { h: 'The 115kV GIS hall', d: 'Seven SF6 gas-insulated bays on a double busbar: four line bays (L1 to L4), two transformer bays (T1, T2) and a bus coupler. Everything live is sealed inside earthed metal enclosures, which is why a 115kV switchyard fits in a hall about 44 m long.', r: 'IEC 62271-203', p: [-20, 40, 16], tg: [-20, 2, -20], hl: null },
-    { h: 'Circuit breaker', d: 'The tall vertical module in each bay is the SF6 circuit breaker. The blue box in front is its spring operating mechanism. The breaker interrupts fault current and is tripped by the protection relays in the control building.', r: 'IEC 62271-203; site timing and contact resistance tests', p: [-34, 4.6, -11.5], tg: [-38.5, 2.7, -18.8], hl: null, box: [-38.5, 2.85, -18.45, 1.9, 3.5, 2.5] },
-    { h: 'Double busbar and busbar disconnectors', d: 'The two long horizontal enclosures are busbar A and busbar B. Each bay connects to either bus through its own disconnector (the short vertical modules on the busbars). This lets a bus be taken out for maintenance without losing supply.', r: 'IEC 61936-1 (busbar scheme, to confirm)', p: [-26, 8.5, -15.5], tg: [-33, 3.2, -24.1], hl: null, box: [-33, 3.2, -24.1, 12, 2.6, 3.2] },
-    { h: 'Line bay: earthing switch, VT and exit to the line', d: 'Above the breaker, the outgoing enclosure carries the current transformers, a fast earthing switch and the voltage transformer (the tall module). It then leaves through the north wall as GIB to the outdoor SF6/air bushing and the overhead line.', r: 'IEC 62271-203; IEC 60099-4 surge arresters outside', p: [-19.5, 8.5, -17], tg: [-27.5, 5, -23], hl: null, box: [-27.5, 5.4, -23.2, 1.6, 2.6, 9.4] },
-    { h: 'Local control cubicle (LCC)', d: 'Each bay has its own cubicle at the front with a mimic diagram, local control switches, gas density alarms and the bay interlocking. Operators normally control from SCADA; the LCC is for local operation and maintenance.', r: 'IEC 61439 (control panels)', p: [-30, 3.2, -10.5], tg: [-33, 2, -15.2], hl: null, box: [-33, 2.0, -15.2, 1.4, 2.4, 0.9] },
+    { h: 'Circuit breaker', d: 'The tall vertical module in each bay is the SF6 circuit breaker. The blue box in front is its spring operating mechanism. The breaker interrupts fault current and is tripped by the protection relays in the control building.', r: 'IEC 62271-203; site timing and contact resistance tests', p: [-34, 4.6, -11.5], tg: [-38.5, 2.7, -18.8], hl: null, shape: [['c', [-38.5, 1.3, -18.8], [-38.5, 4.5, -18.8], 0.78], ['c', [-38.5, 3.6, -18.8], [-38.5, 4.1, -18.8], 0.92], ['b', -38.5, 2.0, -17.75, 1.2, 1.5, 0.8]] },
+    { h: 'Double busbar and busbar disconnectors', d: 'The two long horizontal enclosures are busbar A and busbar B. Each bay connects to either bus through its own disconnector (the short vertical modules on the busbars). This lets a bus be taken out for maintenance without losing supply.', r: 'IEC 61936-1 (busbar scheme, to confirm)', p: [-26, 8.5, -15.5], tg: [-33, 3.2, -24.1], hl: null, shape: [['c', [-39.2, 3.3, -23.2], [-26.8, 3.3, -23.2], 0.48], ['c', [-39.2, 3.3, -25], [-26.8, 3.3, -25], 0.48], ...[-38.5, -33, -27.5].flatMap(x => [['c', [x, 2.1, -23.2], [x, 4.3, -23.2], 0.56], ['c', [x, 2.1, -25], [x, 4.3, -25], 0.56]])] },
+    { h: 'Line bay: earthing switch, VT and exit to the line', d: 'Above the breaker, the outgoing enclosure carries the current transformers, a fast earthing switch and the voltage transformer (the tall module). It then leaves through the north wall as GIB to the outdoor SF6/air bushing and the overhead line.', r: 'IEC 62271-203; IEC 60099-4 surge arresters outside', p: [-19.5, 8.5, -17], tg: [-27.5, 5, -23], hl: null, shape: [['c', [-27.5, 4.8, -18.8], [-27.5, 4.8, -27.8], 0.42], ['c', [-27.5, 4.8, -21], [-27.5, 5.8, -21], 0.48], ['c', [-27.5, 4.8, -22.4], [-27.5, 6.4, -22.4], 0.48], ['c', [-27.5, 6.4, -22.4], [-27.5, 6.8, -22.4], 0.6]] },
+    { h: 'Local control cubicle (LCC)', d: 'Each bay has its own cubicle at the front with a mimic diagram, local control switches, gas density alarms and the bay interlocking. Operators normally control from SCADA; the LCC is for local operation and maintenance.', r: 'IEC 61439 (control panels)', p: [-30, 3.2, -10.5], tg: [-33, 2, -15.2], hl: null, shape: [['b', -33, 2.0, -15.2, 1.28, 2.28, 0.78]] },
     { h: 'Transformer bay and GIB exit', d: 'The transformer bays leave through the south wall. Gas-insulated busbar (GIB) carries the 115kV connection on steel supports straight to the transformer, with no exposed conductors in the yard.', r: 'IEC 60076 transformer; IEC 62271-203', p: [-5, 9, -4], tg: [-15, 4.5, -11], hl: 'Gas-insulated busbar (GIB) to transformer T1' },
-    { h: 'Gas monitoring and partial discharge sensors', d: 'Every gas compartment has a density monitor (the small white dials) that alarms before pressure drops too far. Small UHF sensors on the flanges pick up partial discharge for on-line condition monitoring.', r: 'IEC TS 62478 (on-line UHF partial discharge monitoring)', p: [-19.2, 3.0, -16.6], tg: [-21.2, 2.8, -18.8], hl: null, box: [-21.08, 2.8, -18.7, 0.5, 3.5, 0.7] },
+    { h: 'Gas monitoring and partial discharge sensors', d: 'Every gas compartment has a density monitor (the small white dials) that alarms before pressure drops too far. Small UHF sensors on the flanges pick up partial discharge for on-line condition monitoring.', r: 'IEC TS 62478 (on-line UHF partial discharge monitoring)', p: [-19.2, 3.0, -16.6], tg: [-21.2, 2.8, -18.8], hl: null, shape: [['c', [-21.25, 3.2, -18.6], [-21.0, 3.2, -18.6], 0.27], ['c', [-21.5, 2.9, -23.2], [-21.25, 2.9, -23.2], 0.27], ['c', [-21.5, 2.9, -25], [-21.25, 2.9, -25], 0.27], ['c', [-21.6, 2.5, -21.8], [-21.35, 2.5, -21.8], 0.27], ['b', -21.02, 1.24, -18.8, 0.4, 0.45, 0.45], ['b', -21.02, 4.34, -18.8, 0.4, 0.45, 0.45], ['b', -22, 2.29, -21, 0.4, 0.45, 0.45]] },
     { h: 'Hall services and safety', d: 'An overhead travelling crane lifts modules during assembly and maintenance. SF6 is heavier than air, so exhaust fans and gas detectors sit at floor level. A copper earthing bar runs round the hall, and a marked walkway leads to the exits.', r: 'ASHRAE (HVAC); NFPA 72 / NFPA 10 (fire); EN 50110-1 (safety)', p: [3, 10, -15], tg: [-24, 5, -21], hl: 'GIS hall overhead travelling crane' }
   ] },
   ctrl: { title: 'Control building tour', stops: [
     { h: 'The control building', d: 'The control building is the brain of the substation. The large room holds the protection and control panels and the operator desk. Next to it are the telecom room, the DC and AC auxiliary room, and a separate battery room.', r: 'IEC 61936-1 (buildings); ASHRAE (HVAC)', p: [27, 38, 36], tg: [25, 1, 3], hl: null },
-    { h: 'Protection and control panels', d: 'One row of relay panels covers every bay: line distance protection, transformer differential, busbar protection and breaker failure. Control cables arrive from the GIS hall and the 13.8kV building through the floor trench in front.', r: 'IEC 61439 (relay and control panels); site secondary injection tests', p: [17, 4.8, 15], tg: [19, 1.4, 7.2], hl: 'Relay and control panel' },
+    { h: 'Protection and control panels', d: 'One row of relay panels covers every bay: line distance protection, transformer differential, busbar protection and breaker failure. Control cables arrive from the GIS hall and the 13.8kV building through the floor trench in front.', r: 'IEC 61439 (relay and control panels); site secondary injection tests', p: [17, 4.8, 15], tg: [19, 1.4, 7.2], hl: 'Relay and control panel', all: true },
     { h: 'Substation automation and RTU', d: 'The green cabinet holds the substation automation servers and the RTU. It gathers every alarm, measurement and breaker position and sends them to the grid control centre over the telecom link.', r: 'IEC 60870-5-104 (SCADA with SAS); IEC 61850 (points list); IEC 62053 (metering)', p: [27.5, 4, 13], tg: [25.3, 1.4, 7.2], hl: 'SCADA' },
     { h: 'Operator HMI desk', d: 'The local workstation shows the single-line diagram, alarms and measurements, and lets an operator switch the substation locally if the control centre link is lost.', r: 'Substation automation (part of the SCADA scope)', p: [13, 4, 18], tg: [16, 1.2, 13.6], hl: 'Operator HMI desk' },
     { h: 'Telecom room', d: 'The telecom room carries the link to the control centre: an SDH multiplexer, teleprotection equipment for the line protection signals, the fibre patch panel and a 48V rectifier.', r: 'ITU-T G.826 (communications equipment commissioning)', p: [31, 5, -6.5], tg: [30.6, 1.2, -0.2], hl: 'Telecom multiplexer' },
@@ -1516,12 +1516,30 @@ var tour = null;
 /* invisible box used to highlight one part of a larger object during a tour */
 const hlTarget = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); hlTarget.visible = false; scene.add(hlTarget);
 function hlTargetAt(b) { hlTarget.position.set(b[0], b[1], b[2]); hlTarget.scale.set(b[3], b[4], b[5]); hlTarget.updateMatrixWorld(true); return hlTarget; }
+/* blinking highlight: the focused part itself glows and blinks */
+const hlBlinkMat = new THREE.MeshBasicMaterial({ color: 0x19d39b, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const hlBlink = new THREE.Group(); hlBlink.visible = false; scene.add(hlBlink);
+function hlBlinkClear() { while (hlBlink.children.length) hlBlink.remove(hlBlink.children[0]); hlBlink.visible = false; }
+function hlBlinkShapes(list) {
+  hlBlinkClear();
+  list.forEach(sp => {
+    if (sp[0] === 'b') { const m = new THREE.Mesh(new THREE.BoxGeometry(sp[4], sp[5], sp[6]), hlBlinkMat); m.position.set(sp[1], sp[2], sp[3]); hlBlink.add(m); }
+    else { const a = new THREE.Vector3(...sp[1]), b = new THREE.Vector3(...sp[2]), d = b.clone().sub(a); const m = new THREE.Mesh(new THREE.CylinderGeometry(sp[3], sp[3], d.length(), 24), hlBlinkMat); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); hlBlink.add(m); }
+  });
+  hlBlink.visible = true;
+}
+function hlBlinkObj(o, keep) {
+  if (!keep) hlBlinkClear(); if (!o) return;
+  o.updateMatrixWorld(true);
+  const c = o.clone(true); c.traverse(x => { if (x.isMesh) x.material = hlBlinkMat; x.visible = true; });
+  c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); hlBlink.add(c); hlBlink.visible = true;
+}
 function findObj(name) { const r = OBJ.find(r => r.name && r.name.startsWith(name)); return r ? r.o : null; }
 function showStop(i) {
   const tr = TOURS[tour.k], st = tr.stops[i]; tour.i = i;
   camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...st.p), t1: new THREE.Vector3(...st.tg), s: performance.now() };
-  const o = st.box ? hlTargetAt(st.box) : st.hl && findObj(st.hl);
-  if (o) { hlBox.setFromObject(o); hlBox.visible = true; } else hlBox.visible = false;
+  hlBox.visible = false;
+  if (st.shape) hlBlinkShapes(st.shape); else if (st.all) { hlBlinkClear(); OBJ.filter(r => r.name && r.name.startsWith(st.hl)).forEach(r => hlBlinkObj(r.o, true)); } else hlBlinkObj(st.hl && findObj(st.hl));
   tourEl.innerHTML = '<div class="tk">' + tr.title.toUpperCase() + ' · ' + (i + 1) + ' OF ' + tr.stops.length + '</div><h4>' + (st.mv ? MVTYPE[st.mv].t : st.h) + '</h4>' + (st.mv ? '<div class="mv-scroll">' + mvTypeBody(st.mv) + '</div>' : '<p>' + st.d + '</p>') + '<div class="ref">Reference: <code>' + st.r + '</code></div>' +
     '<div class="row"><div class="dots">' + tr.stops.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><div>' +
     '<button id="tPrev"' + (i ? '' : ' disabled') + '>Back</button>' + (i < tr.stops.length - 1 ? '<button class="go" id="tNext">Next</button>' : '<button class="go" id="tEnd">Finish</button>') + '<button id="tExit" aria-label="Close tour">✕</button></div></div>';
@@ -1541,7 +1559,7 @@ function startTour(k) {
   applyObjects(T); showStop(0);
 }
 function endTour() {
-  tour = null; tourEl.hidden = true; hlBox.visible = false;
+  tour = null; tourEl.hidden = true; hlBox.visible = false; hlBlinkClear();
   document.querySelectorAll('[data-tour]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   applyObjects(T); goCam('overview');
 }
@@ -2538,6 +2556,7 @@ function frame(now) {
     if (k >= 1) camAnim = null;
   }
   controls.update();
+  if (hlBlink.visible) hlBlinkMat.opacity = 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(now / 170));
   if (MODE === 'cut') cutFrame(now, dt);
   if (MODE === 'grid') gridFrame();
   if (MODE === 'tx') txFrame(now, dt);
