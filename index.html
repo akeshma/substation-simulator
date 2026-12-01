@@ -1485,7 +1485,7 @@ function applyLive(t, clock) {
   LIVE.forEach(L => { const on = t >= L.at; L.mats.forEach(m => { m.emissive.copy(on ? LIVE_C : new THREE.Color(0)); m.emissiveIntensity = on ? pulse : 0; }); });
 }
 
-function setInside() { [M.wall, M.roof].forEach(m => { m.opacity = seeInside ? 0.3 : 1; m.transparent = seeInside; m.depthWrite = !seeInside; m.needsUpdate = true; }); }
+function setInside() { [M.wall, M.roof, M.glass].forEach(m => { m.opacity = seeInside ? (m === M.glass ? 0.12 : 0.3) : 1; m.transparent = seeInside; m.depthWrite = !seeInside; m.needsUpdate = true; }); }
 setInside();
 
 /* ---------------- Panel ---------------- */
@@ -1619,10 +1619,10 @@ const TOURS = {
     { h: 'Protection and control panels', d: 'One row of relay panels covers every bay: line distance protection, transformer differential, busbar protection and breaker failure. Control cables arrive from the GIS hall and the 13.8kV building through the floor trench in front.', r: 'IEC 61439 (relay and control panels); site secondary injection tests', p: [17, 4.8, 15], tg: [19, 1.4, 7.2], hl: 'Relay and control panel', all: true },
     { h: 'Substation automation and RTU', d: 'The green cabinet holds the substation automation servers and the RTU. It gathers every alarm, measurement and breaker position and sends them to the grid control centre over the telecom link.', r: 'IEC 60870-5-104 (SCADA with SAS); IEC 61850 (points list); IEC 62053 (metering)', p: [27.5, 4, 13], tg: [25.3, 1.4, 7.2], hl: 'SCADA' },
     { h: 'Operator HMI desk', d: 'The local workstation shows the single-line diagram, alarms and measurements, and lets an operator switch the substation locally if the control centre link is lost.', r: 'Substation automation (part of the SCADA scope)', p: [13, 4, 18], tg: [16, 1.2, 13.6], hl: 'Operator HMI desk' },
-    { h: 'Telecom room', d: 'The telecom room carries the link to the control centre: an SDH multiplexer, teleprotection equipment for the line protection signals, the fibre patch panel (ODF) with yellow fibre jumpers, a 48V rectifier and a rack of routers and Ethernet switches.', r: 'ITU-T G.826 (communications equipment commissioning)', p: [31, 5, -6.5], tg: [30.6, 1.2, -0.2], hl: 'Telecom multiplexer' },
+    { h: 'Telecom room', d: 'The telecom room carries the link to the control centre: an SDH multiplexer, teleprotection equipment for the line protection signals, the fibre patch panel (ODF) with yellow fibre jumpers, a 48V rectifier and a rack of routers and Ethernet switches.', r: 'ITU-T G.826 (communications equipment commissioning)', p: [31.2, 3.4, 4.3], tg: [31, 1.2, -0.4], hl: 'Telecom multiplexer' },
     { h: 'Battery room', d: 'Two 125V Ni-Cd battery banks and a 48V telecom bank keep the protection, breaker tripping and SCADA working even if all AC supply is lost. The room is walled off and has its own exhaust fan.', r: 'IEC 60623 (Ni-Cd battery); IEEE 1106 (battery installation); IEC 62485 (exhaust fans)', p: [37.5, 6.5, -7], tg: [37.6, 1.1, 1.4], hl: '125V DC Ni-Cd battery bank 1' },
     { h: 'Chargers and DC/AC distribution', d: 'Each battery bank has its own charger. The DC distribution panel feeds the relays and breaker trip coils, and the AC distribution panel takes power from the station service transformers.', r: 'IEEE 1115 (chargers); IEC 61439-2 (auxiliary AC/DC panels)', p: [31, 4.2, 17], tg: [30.7, 1.4, 10.5], hl: '125V battery charger 1' },
-    { h: 'Fire and safety', d: 'A red fire alarm panel watches smoke detectors in every room, with manual call points and bells by the doors. A clean agent gas system protects the relay and telecom rooms, and red extinguishers sit near each door. HVAC units on the roof keep the relay and telecom equipment cool in summer heat.', r: 'NFPA 72 / NFPA 10 / NFPA 2001 (fire alarm, extinguishers, clean agent); ASHRAE (HVAC); EN 50110-1 (safety)', p: [15.5, 3.6, 6.5], tg: [11.6, 1.9, 11.4], hl: 'Fire alarm' }
+    { h: 'Fire and safety', d: 'A red fire alarm panel watches smoke detectors in every room, with manual call points and bells by the doors. A clean agent gas system protects the relay and telecom rooms, and red extinguishers sit near each door. HVAC units on the roof keep the relay and telecom equipment cool in summer heat.', r: 'NFPA 72 / NFPA 10 / NFPA 2001 (fire alarm, extinguishers, clean agent); ASHRAE (HVAC); EN 50110-1 (safety)', p: [10.8, 3.2, 1.7], tg: [11.6, 1.7, 11.6], hl: 'Fire alarm' }
   ] },
   mv: { title: '13.8kV building tour', stops: [
     { h: 'The 13.8kV switchgear building', d: 'A separate building holds the 14-panel 13.8kV metal-enclosed switchgear in two sections. Each transformer feeds its own section, and the sections can be joined by the bus section breaker. Left to right: incomer T1, feeders F1 to F3, SST1 feeder, VT section 1, bus section, bus riser, feeders F4 to F6, SST2 feeder, VT section 2, incomer T2. The tour stops at each of the six panel types; click any panel later for its own card.', r: 'IEC 62271-200 (metal-enclosed switchgear 11 to 34.5kV)', p: [23, 22, 9], tg: [23, 1, -10], hl: null },
@@ -1764,7 +1764,7 @@ renderer.domElement.addEventListener('pointerup', e => {
     let o = hh.object, vis = true;
     for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
     if (!vis || o === hlBox) continue;
-    if (seeInside && (o.material === M.wall || o.material === M.roof)) continue;
+    if (seeInside && (o.material === M.wall || o.material === M.roof || o.material === M.glass)) continue;
     if (o.material && o.material.clippingPlanes && o.material.clippingPlanes.some(pl => pl.distanceToPoint(hh.point) < -0.01)) continue;
     while (o && !o.userData.name) o = o.parent;
     if (o) { if (MODE === 'cut') cutCard(o.userData.part); else if (MODE === 'grid') gridCard(o.userData.part); else if (MODE === 'tx') txCard(o.userData.part); else showInfo(o.userData.name, o); return; }
@@ -1791,7 +1791,7 @@ function doHover() {
     if (o.material && o.material.clippingPlanes && o.material.clippingPlanes.some(pl => pl.distanceToPoint(h.point) < -0.01)) continue;
     for (let q = o; q; q = q.parent) if (!q.visible) vis = false;
     if (!vis) continue;
-    if (seeInside && (o.material === M.wall || o.material === M.roof)) continue;
+    if (seeInside && (o.material === M.wall || o.material === M.roof || o.material === M.glass)) continue;
     while (o && !o.userData.name) o = o.parent;
     if (o) { name = o.userData.name; break; }
     if (h.object === desert) break;
