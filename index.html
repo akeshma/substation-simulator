@@ -1094,14 +1094,64 @@ reg(at(grp(box(0.7, 0.9, 0.8, M.drive), at(box(0.8, 0.1, 0.9, M.black), 0, 0, 0)
 reg(at(grp(box(0.3, 1, 1, M.steel), at(cyl(0.38, 0.05, M.black, 16), 0, 0.5, 0)), MS.x - MS.w / 2 + 0.45, 3.4, MS.z + 2), 6, 0.95, 1, 'pop', { name: '13.8kV room exhaust fan' });
 [[MS.x - 9, MS.z + 4.2], [MS.x + 9.6, MS.z - 3.8]].forEach(([x, z]) => reg(at(cyl(0.14, 0.6, M.red, 10), x, 0.8, z), 9, 0.4, 0.5, 'pop', { name: 'Fire extinguisher (NFPA 10)' }));
 [[CB.x - 8, CB.z + 11], [CB.x - 3, CB.z + 11]].forEach(([x, z], i) => reg(at(grp(box(2, 2, 1.6, M.tx), at(box(2.3, 0.3, 0.3, M.porcelain), 0, 2, 0)), x, 0.3, z), 9, 0.4 + i * 0.05, 0.55 + i * 0.05, 'drop', { name: 'Station service transformer', live: 0.84 }));
+/* ---- Realistic cubicles and battery racks (control building) ---- */
+const MC = {
+  grey: mat(0xc9ccc6, { roughness: 0.6 }), dark: mat(0x3a3f44, { roughness: 0.6 }), base: mat(0x2b2e31), glass: mat(0x8fb3c4, { transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.3, depthWrite: false }),
+  relay: mat(0x23272b, { roughness: 0.5 }), lcd: mat(0x8fe0d0, { emissive: 0x2a6f63, roughness: 0.3 }), ledG: mat(0x30d070, { emissive: 0x30c060 }), ledR: mat(0xe04030, { emissive: 0xc02818 }), ledY: mat(0xf0c030, { emissive: 0xb08010 }),
+  white: mat(0xf2f2ee), meter: mat(0xf4f1e6, { roughness: 0.4 }), steel: mat(0x7b8288, { metalness: 0.5, roughness: 0.45 }), cell: mat(0xe9e1c4, { roughness: 0.35, transparent: true, opacity: 0.92 }),
+  electrolyte: mat(0xd8c98a, { roughness: 0.3 }), termR: mat(0xc0392b, { roughness: 0.4 }), termB: mat(0x222222, { roughness: 0.4 }), link: mat(0xb8bcc0, { metalness: 0.8, roughness: 0.3 }),
+  rack: mat(0x5a6a3a, { roughness: 0.6 }), mcb: mat(0xeeeeea, { roughness: 0.5 }), green: mat(0x2f7d63, { roughness: 0.55 }), louvre: mat(0x60666b)
+};
+function cubicle(kind) {   /* 0.8 x 2.2 x 0.8, base at y=0, front face +z */
+  const G = { grey: [], dark: [], base: [], glass: [], relay: [], lcd: [], ledG: [], ledR: [], ledY: [], white: [], meter: [], mcb: [], green: [], louvre: [] }, f = 0.4;
+  const body = kind === 'scada' ? 'green' : 'grey';
+  G[body].push(boxG(0.8, 2.08, 0.78, 0, 0.1, 0)); G.base.push(boxG(0.8, 0.1, 0.8, 0, 0, 0)); G.dark.push(boxG(0.82, 0.04, 0.82, 0, 2.18, 0));
+  G.white.push(boxG(0.42, 0.08, 0.01, 0, 2.0, f + 0.005));                       /* nameplate */
+  G.dark.push(boxG(0.025, 0.28, 0.04, 0.33, 1.05, f + 0.02));                    /* door handle */
+  if (kind === 'relay' || kind === 'scada' || kind === 'dist') G.glass.push(boxG(0.68, 1.6, 0.012, -0.02, 0.32, f + 0.012));
+  if (kind === 'relay') {
+    [[1.62, 0.24], [1.62, -0.05], [1.32, 0.24], [1.32, -0.05]].forEach(([y, x]) => { G.relay.push(boxG(0.25, 0.22, 0.04, x - 0.08, y, f - 0.03)); G.lcd.push(boxG(0.12, 0.06, 0.01, x - 0.12, y + 0.12, f - 0.005));
+      [0, 1, 2].forEach(k => (k === 0 ? G.ledG : k === 1 ? G.ledR : G.ledY).push(boxG(0.018, 0.018, 0.01, x + 0.02, y + 0.17 - k * 0.04, f - 0.005))); });
+    G.relay.push(boxG(0.56, 0.12, 0.04, -0.02, 1.08, f - 0.03));                  /* bay control unit */
+    [-0.22, -0.08, 0.06, 0.2].forEach((x, k) => { const c = new THREE.CylinderGeometry(0.03, 0.03, 0.02, 12); c.rotateX(Math.PI / 2); c.translate(x, 0.95, f - 0.01); G.dark.push(c); (k % 2 ? G.ledR : G.ledG).push(boxG(0.025, 0.025, 0.01, x, 0.87, f - 0.005)); });
+    for (let k = 0; k < 6; k++) G.white.push(boxG(0.07, 0.1, 0.03, -0.2 + k * 0.08, 0.6, f - 0.03));   /* test blocks */
+  } else if (kind === 'scada') {
+    for (let k = 0; k < 7; k++) { G.relay.push(boxG(0.6, 0.12, 0.05, -0.02, 0.55 + k * 0.19, f - 0.04)); G.ledG.push(boxG(0.02, 0.02, 0.01, 0.2, 0.6 + k * 0.19, f - 0.01)); G.ledY.push(boxG(0.02, 0.02, 0.01, 0.16, 0.6 + k * 0.19, f - 0.01)); }
+  } else if (kind === 'charger') {
+    G.grey.push(boxG(0.7, 1.7, 0.02, -0.02, 0.28, f + 0.01));                      /* solid door */
+    [[-0.15, 1.6], [0.12, 1.6]].forEach(([x, y]) => { G.meter.push(boxG(0.18, 0.18, 0.02, x, y, f + 0.02)); G.dark.push(boxG(0.005, 0.07, 0.01, x, y + 0.07, f + 0.035)); });
+    G.lcd.push(boxG(0.22, 0.1, 0.01, -0.02, 1.38, f + 0.025));
+    [[-0.15, 1.22, 'ledG'], [-0.05, 1.22, 'ledG'], [0.05, 1.22, 'ledY'], [0.15, 1.22, 'ledR']].forEach(([x, y, m]) => G[m].push(boxG(0.035, 0.035, 0.01, x, y, f + 0.025)));
+    for (let k = 0; k < 7; k++) G.louvre.push(boxG(0.5, 0.025, 0.01, -0.02, 0.42 + k * 0.07, f + 0.025));
+  } else if (kind === 'dist') {
+    for (let r = 0; r < 5; r++) { G.dark.push(boxG(0.6, 0.04, 0.02, -0.02, 0.55 + r * 0.26, f - 0.06)); for (let k = 0; k < 10; k++) G.mcb.push(boxG(0.05, 0.12, 0.05, -0.27 + k * 0.058, 0.5 + r * 0.26, f - 0.05)); }
+    G.meter.push(boxG(0.16, 0.16, 0.02, -0.15, 1.95 - 0.12, f - 0.03)); G.meter.push(boxG(0.16, 0.16, 0.02, 0.12, 1.95 - 0.12, f - 0.03));
+  }
+  const g = new THREE.Group(); Object.keys(G).forEach(k => { if (G[k].length) g.add(mergeMesh(G[k], MC[k])); }); return g;
+}
+function batteryRack(w) {   /* two tiers of Ni-Cd cells in a steel rack; w along x, depth 0.8 */
+  const G = { rack: [], cell: [], electrolyte: [], termR: [], termB: [], link: [] };
+  [0, 0.75].forEach(y0 => { G.rack.push(boxG(w, 0.05, 0.8, 0, y0 + 0.3, 0)); });
+  [-w / 2 + 0.03, w / 2 - 0.03].forEach(x => [-0.37, 0.37].forEach(z => G.rack.push(boxG(0.05, 1.45, 0.05, x, 0, z))));
+  const n = Math.floor((w - 0.1) / 0.13);
+  [0.35, 1.1].forEach(y => [-0.19, 0.19].forEach(z => {
+    for (let k = 0; k < n; k++) { const x = -w / 2 + 0.1 + k * 0.13;
+      G.cell.push(boxG(0.115, 0.3, 0.3, x, y, z)); G.electrolyte.push(boxG(0.105, 0.2, 0.29, x, y + 0.02, z));
+      const t = (m, dz) => { const c = new THREE.CylinderGeometry(0.018, 0.018, 0.05, 8); c.translate(x, y + 0.325, z + dz); G[m].push(c); };
+      t('termR', -0.07); t('termB', 0.07);
+      if (k < n - 1) G.link.push(boxG(0.13, 0.012, 0.03, x + 0.065, y + 0.35, z + (k % 2 ? 0.07 : -0.07)));
+    }
+  }));
+  const g = new THREE.Group(); Object.keys(G).forEach(k => g.add(mergeMesh(G[k], MC[k]))); return g;
+}
 [['125V DC Ni-Cd battery bank 1', 2.6, -5.6], ['125V DC Ni-Cd battery bank 2', 2.6, -3.6], ['48V DC battery bank (telecom)', 1.6, -1.6]].forEach(([nm, w, dz], i) =>
-  reg(at(grp(box(w, 0.35, 0.8, M.steel), at(box(w - 0.1, 0.5, 0.7, M.battery), 0, 0.35, 0), at(box(w, 0.08, 0.8, M.steel), 0, 0.85, 0), at(box(w - 0.1, 0.5, 0.7, M.battery), 0, 0.93, 0)), 37.6, 0.8, CB.z + dz), 9, 0.5 + i * 0.05, 0.65 + i * 0.05, 'pop', { name: nm + ' (in battery room)' }));
-[['125V battery charger 1', M.scada], ['125V battery charger 2', M.scada], ['48V battery charger (telecom)', M.scada], ['125V DC distribution panel', M.panel], ['AC distribution panel (station service)', M.panel]].forEach(([nm, m], i) =>
-  reg(at(box(0.8, 2.1, 0.6, m), CB.x + 4 + i * 0.85, 0.8, CB.z + 5.5), 9, 0.65 + i * 0.03, 0.8 + i * 0.03, 'pop', { name: nm }));
+  reg(at(batteryRack(w), 37.6, 0.8, CB.z + dz), 9, 0.5 + i * 0.05, 0.65 + i * 0.05, 'pop', { name: nm + ' (in battery room)' }));
+[['125V battery charger 1', 'charger'], ['125V battery charger 2', 'charger'], ['48V battery charger (telecom)', 'charger'], ['125V DC distribution panel', 'dist'], ['AC distribution panel (station service)', 'dist']].forEach(([nm, k], i) =>
+  reg(at(cubicle(k), CB.x + 4 + i * 0.85, 0.8, CB.z + 5.5), 9, 0.65 + i * 0.03, 0.8 + i * 0.03, 'pop', { name: nm }));
 reg(at(box(30, 0.08, 20, M.gravel), -11, 0.3, 10), 9, 0.85, 1, 'rise', { name: 'Yard asphalt surfacing (IEEE 80)' });
 
 /* ---- Stage 10: protection, control, SCADA ---- */
-for (let i = 0; i < 16; i++) reg(at(box(0.8, 2.2, 0.8, i === 15 ? M.scada : M.panelDark), CB.x - 12.5 + i * 0.85, 0.8, CB.z + 2.2), 10, 0.05 + i * 0.025, 0.2 + i * 0.025, 'pop', { name: i === 15 ? 'SCADA / substation automation and RTU cabinet' : 'Relay and control panel' });
+for (let i = 0; i < 16; i++) reg(at(cubicle(i === 15 ? 'scada' : 'relay'), CB.x - 12.5 + i * 0.85, 0.8, CB.z + 2.2), 10, 0.05 + i * 0.025, 0.2 + i * 0.025, 'pop', { name: i === 15 ? 'SCADA / substation automation and RTU cabinet' : 'Relay and control panel' });
 reg(grp(at(box(GIS.w - 4, 0.12, 0.6, M.steel), GIS.x, 7, GIS.z + 5), at(box(0.6, 0.12, 12, M.steel), 6, 1.2, -9)), 10, 0.3, 0.55, 'pop', { name: 'Cable tray (control cables)' });
 reg(at(cyl(0.8, 0.25, M.white, 16), 44.5, 22, -12), 10, 0.8, 0.9, 'pop', { name: 'Microwave dish (telecom backup)' });
 
