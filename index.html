@@ -366,6 +366,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       <button class="chip-btn" data-tour="gis" aria-pressed="false">GIS hall tour</button>
       <button class="chip-btn" data-tour="ctrl" aria-pressed="false">Control bldg tour</button>
       <button class="chip-btn" data-tour="mv" aria-pressed="false">13.8kV bldg tour</button>
+      <button class="chip-btn" data-tour="gan" aria-pressed="false">Gantry tour</button>
     </div>
   </header>
 
@@ -983,6 +984,9 @@ reg(at(box(0.5, 0.9, 0.9, M.steel), 40.4, 3.6, CB.z - 3.5), 6, 0.85, 0.95, 'pop'
 const GX = [-44, -30, -16];
 GX.forEach(x => reg(at(mergeMesh(latticeG(15, 1.5, 0.9, 1.5, 0.13), M.steel), x, 0.6, -37), 7, 0.05, 0.3, 'rise', { name: '115kV line termination gantry (lattice column)' }));
 reg(at(mergeMesh(latticeBeamG(29.2, 1.0, 1.1, 1.46, 0.12), M.steel), -30, 15.6, -37), 7, 0.3, 0.42, 'pop', { name: '115kV line termination gantry beam' });
+reg(mergeMesh(GX.flatMap(x => latticeG(3, 0.9, 0.15, 1, 0.08).map(g => g.translate(x, 16.6, -37))), M.steel), 7, 0.42, 0.5, 'pop', { name: 'Gantry earth peaks (top of each column)' });
+reg(mergeMesh([...GX.map(x => tubeG([x + 0.85, 0.35, -36.15], [x + 0.5, 15.6, -36.5], 0.05, 6)), ...GX.map(x => tubeG([x + 0.85, 0.35, -36.15], [x + 0.85, 0.35, -35.2], 0.05, 6)),
+  ...[-38.5, -33, -27.5, -22].map(x => tubeG([x + 0.86, 0.35, -32.14], [x + 0.86, 5.8, -32.14], 0.05, 6))], M.copperSolid), 7, 0.6, 0.7, 'ext', { name: 'Gantry and equipment earthing connections to the grounding grid' });
 const LINEX = [-38.5, -33, -27.5, -22];
 LINEX.forEach((x, i) => {
   reg(at(box(1.6, 5.5, 1.6, M.steel), x, 0.3, -33), 7, 0.35 + i * 0.04, 0.5 + i * 0.04, 'rise', { name: 'SF6/air bushing support structure' });
@@ -1049,6 +1053,8 @@ LINEX.forEach((x, i) => {
   reg(at(mergeMesh([...shedG([0, 0, 0], [0, 5, 0], 0.28, 0.28), tubeG([0, 5, 0], [0, 5.25, 0], 0.5)], M.porcelain), x, 5.8, -33), 8, 0.5 + i * 0.03, 0.62 + i * 0.03, 'rise', { name: 'SF6/air outdoor bushing L' + (i + 1), live: lv });
   reg(at(mergeMesh([...shedG([0, 0, 0], [0, 2.8, 0], 0.17, 0.2), discG([0, 2.6, 0], [0, 1, 0], 0.55, 0.05)], M.porcelain), x + 1.8, 4.8, -33.8), 8, 0.66 + i * 0.02, 0.76 + i * 0.02, 'rise', { name: 'Surge arrester (line entry)', live: lv });
 });
+reg(mergeMesh([...LINEX.map(x => boxG(0.26, 0.32, 0.12, x + 1.8, 2.6, -33.48)), ...LINEX.map(x => boxG(0.16, 0.12, 0.01, x + 1.8, 2.75, -33.415))], M.panel), 8, 0.78, 0.84, 'pop', { name: 'Surge arrester (line entry) counters' });
+reg(mergeMesh([...LINEX.map(x => tubeG([x + 1.8, 4.8, -33.5], [x + 1.8, 2.92, -33.5], 0.025, 6)), ...LINEX.map(x => tubeG([x + 1.8, 2.6, -33.5], [x + 1.8, 0.35, -33.5], 0.035, 6))], M.copperSolid), 8, 0.8, 0.86, 'ext', { name: 'Surge arrester (line entry) earth leads through the counters' });
 TXROUTE.forEach((r, i) => {
   const G = []; for (let k = 0; k < r.length - 1; k++) G.push(tubeG(r[k], r[k + 1], 0.36), ...ringsG(r[k], r[k + 1], 0.36, 3));
   reg(mergeMesh(G, M.gib), 8, 0.74 + i * 0.06, 0.84 + i * 0.06, 'show', { name: 'Gas-insulated busbar (GIB) to transformer T' + (i + 1), live: i ? 0.68 : 0.54 });
@@ -1245,6 +1251,9 @@ LINEX.forEach((x, i) => {
   g.add(wireMesh([x, 15.3, -39.4], [tw + off, 23.6, -81], 3.2, 0.06, M.conductor));
   reg(g, 12, 0, 0.12, 'show', { name: '115kV overhead line circuit L' + (i + 1) + ' (tension insulator strings and conductor)', live: 0.2 });
 });
+reg(grp(wireMesh([-44, 19.6, -37], [-37, 26, -82], 2.6, 0.045, M.conductor), wireMesh([-16, 19.6, -37], [-25, 26, -82], 2.6, 0.045, M.conductor),
+  wireMesh([-44, 19.6, -37], [-30, 19.6, -37], 0.25, 0.04, M.conductor), wireMesh([-30, 19.6, -37], [-16, 19.6, -37], 0.25, 0.04, M.conductor)), 12, 0, 0.12, 'show', { name: 'Gantry earth peaks: shield wire and OPGW to the line towers' });
+LINEX.forEach(x => reg(wireMesh([x, 11.05, -33], [x + 1.8, 7.65, -33.8], 0.35, 0.04, M.conductor), 12, 0.02, 0.12, 'show', { name: 'Surge arrester (line entry) jumper from the bushing', live: 0.2 }));
 
 /* ---------------- Labels ---------------- */
 const LABELS = [
@@ -1624,6 +1633,16 @@ const TOURS = {
     { h: 'Chargers and DC/AC distribution', d: 'Each battery bank has its own charger. The DC distribution panel feeds the relays and breaker trip coils, and the AC distribution panel takes power from the station service transformers.', r: 'IEEE 1115 (chargers); IEC 61439-2 (auxiliary AC/DC panels)', p: [31, 4.2, 17], tg: [30.7, 1.4, 10.5], hl: '125V battery charger 1' },
     { h: 'Fire and safety', d: 'A red fire alarm panel watches smoke detectors in every room, with manual call points and bells by the doors. A clean agent gas system protects the relay and telecom rooms, and red extinguishers sit near each door. HVAC units on the roof keep the relay and telecom equipment cool in summer heat.', r: 'NFPA 72 / NFPA 10 / NFPA 2001 (fire alarm, extinguishers, clean agent); ASHRAE (HVAC); EN 50110-1 (safety)', p: [10.8, 3.2, 1.7], tg: [11.6, 1.7, 11.6], hl: 'Fire alarm' }
   ] },
+  gan: { title: 'Gantry tour', stops: [
+    { h: 'The 115kV line entry', d: 'Four 115kV overhead line circuits arrive from the existing towers and end on the steel gantry. From there each phase drops to an SF6/air bushing, which takes the power into the gas-insulated busbar and on to its line bay in the GIS hall.', r: 'IEC 61936-1 (outdoor installations, clearances)', p: [-6, 20, -14], tg: [-30, 9, -36], hl: null },
+    { h: 'Termination gantry', d: 'Three galvanised lattice columns carry a 29 m lattice beam about 16 m above ground. The beam takes the full tension of the line conductors, so the columns sit on deep reinforced concrete footings bolted with anchor bolts.', r: 'IEC 61936-1; ASCE 113 (substation structure design)', p: [-10, 18, -26], tg: [-30, 9, -37], hl: '115kV line termination gantry', all: true },
+    { h: 'Earth peaks, shield wire and OPGW', d: 'A small lattice peak on top of each column holds the shield wire above the phase conductors, so lightning hits the steel and not the line. The wire from the towers is OPGW: an earth wire with optical fibres inside that carries protection signalling and SCADA to the telecom room.', r: 'IEEE 998 (direct stroke shielding); IEEE 1138 (OPGW)', p: [-24, 24, -30], tg: [-30, 18, -40], hl: 'Gantry earth peaks', all: true },
+    { h: 'Line conductors and tension insulator strings', d: 'Each phase conductor is dead-ended on the beam with a tension insulator string. A second string carries the slack span (drop) down to the bushing. Strings have arcing horns and enough creepage for the coastal, dusty climate.', r: 'IEC 60383 (insulators); IEC 61284 (fittings); IEC 60815 (pollution)', p: [-20, 19, -27], tg: [-30, 14, -38], hl: '115kV overhead line circuit', all: true },
+    { h: 'SF6/air outdoor bushings', d: 'The bushing is the gateway between air and SF6. Its tall shed insulator keeps a safe distance between the live top terminal and the earthed base, which bolts straight onto the gas-insulated busbar.', r: 'IEC 62271-203; IEC 60137 (bushings)', p: [-22, 10, -28.5], tg: [-30, 8, -34], hl: 'SF6/air outdoor bushing', all: true },
+    { h: 'Surge arresters and counters', d: 'A metal-oxide surge arrester beside each bushing clamps lightning and switching surges before they reach the GIS. Its earth lead runs through a surge counter with a leakage current meter, read on patrols.', r: 'IEC 60099-4 / IEC 60099-5 (surge arresters)', p: [-21, 7, -24], tg: [-28, 5, -33.6], hl: 'Surge arrester (line entry)', all: true },
+    { h: 'Gas-insulated busbar to the GIS hall', d: 'Short GIB runs on steel supports carry each line from its bushing to the north wall of the GIS hall. Expansion joints take up thermal movement and settlement between the hall and the outdoor supports.', r: 'IEC 62271-203; IEC 62271-204 (GIB)', p: [-16, 9, -22], tg: [-30, 4.5, -30], hl: 'Gas-insulated busbar (GIB) to line bushing', all: true },
+    { h: 'Earthing connections', d: 'Every column, support structure and arrester is bonded to the buried copper grid with its own riser, so fault current and lightning have a short path to earth and touch voltages stay low.', r: 'IEEE 80 (substation grounding)', p: [-30, 6, -26], tg: [-36, 2, -34.5], hl: 'Gantry and equipment earthing', all: true }
+  ] },
   mv: { title: '13.8kV building tour', stops: [
     { h: 'The 13.8kV switchgear building', d: 'A separate building holds the 14-panel 13.8kV metal-enclosed switchgear in two sections. Each transformer feeds its own section, and the sections can be joined by the bus section breaker. Left to right: incomer T1, feeders F1 to F3, SST1 feeder, VT section 1, bus section, bus riser, feeders F4 to F6, SST2 feeder, VT section 2, incomer T2. The tour stops at each of the six panel types; click any panel later for its own card.', r: 'IEC 62271-200 (metal-enclosed switchgear 11 to 34.5kV)', p: [23, 22, 9], tg: [23, 1, -10], hl: null },
     { mv: 'in', r: 'IEC 62271-200', p: [13.8, 3.2, -4.2], tg: [16.2, 1.4, -11.6], hl: '13.8kV switchgear panel: Incomer from T1' },
@@ -1678,7 +1697,7 @@ function showStop(i) {
 function startTour(k) {
   if (MODE !== '3d' && MODE !== 'split') document.querySelector('[data-mode="3d"]').click();
   playing = false; syncPlay();
-  if (T < 10.95) setT(10.95);
+  const tMin = k === 'gan' ? 11.3 : 10.95; if (T < tMin) setT(tMin);
   tour = { k, i: 0 };
   document.querySelectorAll('[data-tour]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tour === k)));
   applyObjects(T); showStop(0);
