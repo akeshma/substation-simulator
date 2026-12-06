@@ -64,6 +64,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .brand { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
 .brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 17px; margin: 0; letter-spacing: -0.01em; }
 .brand span { color: var(--fg-2); font-size: 12px; }
+.rev-btn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.rev-ov { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.rev-ov[hidden] { display: none; }
+.rev-box { background: var(--paper); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; width: min(680px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.rev-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.rev-hd h2 { margin: 0; font-family: var(--font-display); font-size: 17px; }
+.rev-hd button { font: 600 13px var(--font-body); border: 1px solid var(--line); background: var(--paper); color: var(--fg); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.rev-list { overflow: auto; padding: 4px 18px 14px; }
+.rev-item { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rev-item .rv { font: 500 12px var(--font-mono); color: var(--accent); }
+.rev-item .rd { font-size: 11.5px; color: var(--fg-2); margin-top: 2px; }
+.rev-item h3 { margin: 0 0 3px; font-size: 14px; }
+.rev-item ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; color: var(--fg-2); }
+@media (max-width: 560px) { .rev-item { grid-template-columns: 1fr; gap: 2px; } }
 .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .group-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-2); margin-right: 4px; }
 .chip-btn {
@@ -368,7 +382,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   <header class="topbar">
     <div class="brand">
       <h1>Akeshma 115kV/13.8kV S/S</h1>
-      <span>115/13.8kV · 2 × 67 MVA · double busbar GIS with GIB · from empty land to energization</span>
+      <span>115/13.8kV · 2 × 67 MVA · double busbar GIS with GIB · from empty land to energization · <button class="rev-btn" id="revBtn">Rev 25 · Revision history</button></span>
     </div>
     <div class="group" role="group" aria-label="Mode">
       <span class="group-label">Mode</span>
@@ -2866,6 +2880,18 @@ function frame(now) {
 setT(T);
 syncPlay();
 requestAnimationFrame(frame);
+/* ---- Revision history ---- */
+const REVS = [{"v": "25", "d": "2026-12-06", "t": "Revision history", "c": ["Revision history panel added (button next to the title).", "Changelog file kept in the project folder alongside the simulator."]}, {"v": "24.1", "d": "2026-12-05", "t": "Offline download", "c": ["Downloadable HTML files are fully self-contained: 3D engine and fonts embedded, no internet needed.", "Tested with the network blocked, for both the private and the public copy."]}, {"v": "24", "d": "2026-12-02", "t": "Tour highlight check", "c": ["All 32 stops of the four tours checked one by one.", "Every stop now blinks all the parts it describes, including the overview stops.", "Operator HMI desk moved inside the control building; 13.8kV building doors see-through with See inside; closer fire safety and earth peak views."]}, {"v": "23", "d": "2026-12-01", "t": "Item 5: Protection zones on the single-line diagram", "c": ["Protection zones button: 21 line distance, 87B 115kV busbar, 87T transformer differential, 13.8kV busbar, 50/51 feeders.", "Click a zone: it blinks, a card shows relay, bounding CTs and breakers tripped, which also blink.", "CTs on both sides of each breaker to show zone overlap; Show in 3D makes the zone's equipment blink."]}, {"v": "22", "d": "2026-12-01", "t": "Gantry tour", "c": ["New 8-stop Gantry tour with blinking parts.", "Added earth peaks, shield wire and OPGW, surge counters with earth leads, bushing-to-arrester jumpers and earthing leads."]}, {"v": "21", "d": "2026-12-01", "t": "Telecom room and fire safety", "c": ["Telecom 19-inch racks: SDH, teleprotection, fibre ODF, 48V rectifier, routers and switches.", "Fire safety equipment in red: alarm panel, extinguishers, call points, bells, smoke detectors, clean agent cylinders.", "Windows see-through when See inside is on."]}, {"v": "20", "d": "2026-12-01", "t": "Realistic control building equipment", "c": ["Relay, SCADA, charger and distribution cubicles with doors, relays, meters, lamps and nameplates.", "Battery racks with cells, terminals and links."]}, {"v": "19", "d": "2026-12-01", "t": "Blinking tour highlights", "c": ["Tour stops highlight the exact part by making it blink instead of drawing a box."]}, {"v": "18", "d": "2026-12-01", "t": "GIS tour alignment", "c": ["GIS hall tour highlights aligned with the parts described."]}, {"v": "17", "d": "2026-12-01", "t": "13.8kV tour panel cards", "c": ["13.8kV building tour shows a card for every distinct panel type."]}, {"v": "16", "d": "2026-12-01", "t": "Item 4: Transformer details", "c": ["Transformer details mode: inside T1 (core, windings, cooling, tap changer).", "Link to 13.8kV building view; 13.8kV cables added in the 3D trench."]}, {"v": "15", "d": "2026-11-30", "t": "Item 3: Grounding grid view", "c": ["Grounding grid mode: mesh, rods, risers, fence ring, test pits, fault potential map, simplified IEEE 80 touch and step check."]}, {"v": "14", "d": "2026-11-30", "t": "Public copy and more cutaways", "c": ["Transformer bay and bus coupler cutaways with a bay selector.", "Public copy published on GitHub Pages with typical values only."]}, {"v": "13", "d": "2026-11-30", "t": "Item 2: GIS bay cutaways", "c": ["GIS bay cutaway mode.", "Temporary site compound: contractor and owner offices, parking, laydown (stage 2 to handover)."]}, {"v": "10", "d": "2026-11-30", "t": "Naming and value tags", "c": ["Station named Akeshma 115kV/13.8kV S/S.", "Values tagged as Akeshma requirement or Typical, with IEC/IEEE references."]}, {"v": "9", "d": "2026-11-30", "t": "Item 1: Equipment info cards", "c": ["Click any item for its role, ratings and tests."]}, {"v": "8", "d": "2026-11-30", "t": "Ratings update", "c": ["Equipment ratings and test values aligned with the project requirements."]}, {"v": "5", "d": "2026-11-29", "t": "Testing and energization", "c": ["Stage 11 test programme for 13 equipment groups.", "13-step energization programme with step navigation."]}, {"v": "4", "d": "2026-11-29", "t": "Guided tours", "c": ["GIS hall, control building and 13.8kV building tours.", "Separate 13.8kV switchgear building; control building with relay, telecom, auxiliary and battery rooms."]}, {"v": "3", "d": "2026-11-29", "t": "2D plan and single-line diagram", "c": ["2D site plan, single-line diagram and split 3D + single-line view, synced to the timeline."]}, {"v": "2", "d": "2026-11-29", "t": "Detailed models", "c": ["Detailed equipment models, lattice steel, crane, trailer, excavator and concrete pour animations."]}, {"v": "1", "d": "2026-11-28", "t": "First release", "c": ["3D build from empty land to energization in 12 stages with a timeline.", "2 x 67 MVA, double busbar GIS with GIB, 4 line bays, 2 transformer bays, bus coupler."]}];
+(function () {
+  const ov = document.createElement('div'); ov.className = 'rev-ov'; ov.hidden = true;
+  const e = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  ov.innerHTML = '<div class="rev-box" role="dialog" aria-label="Revision history"><div class="rev-hd"><h2>Revision history</h2><button id="revClose">Close</button></div><div class="rev-list">' +
+    REVS.map(r => '<div class="rev-item"><div><div class="rv">Rev ' + e(r.v) + '</div><div class="rd">' + e(r.d) + '</div></div><div><h3>' + e(r.t) + '</h3><ul>' + r.c.map(c => '<li>' + e(c) + '</li>').join('') + '</ul></div></div>').join('') + '</div></div>';
+  document.body.appendChild(ov);
+  document.getElementById('revBtn').addEventListener('click', () => { ov.hidden = false; });
+  ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.id === 'revClose') ov.hidden = true; });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') ov.hidden = true; });
+})();
 })();
 </script>
 
